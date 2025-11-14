@@ -1,5 +1,3 @@
-
-
 <div align="center">
 
 # Seaflux
@@ -21,7 +19,10 @@
 
 ## Table of Contents
 
-- [Overview](#overview)
+- [What is Seaflux?](#what-is-seaflux)
+- [Why Seaflux?](#why-seaflux)
+- [How It Works](#how-it-works)
+- [Use Cases](#use-cases)
 - [Architecture](#architecture)
 - [Protocol Specifications](#protocol-specifications)
 - [System Components](#system-components)
@@ -34,26 +35,261 @@
 
 ---
 
-## Overview
+## What is Seaflux?
 
-Seaflux is a production-grade zero-knowledge proof anchoring system for Solana, designed to cryptographically verify validator state transitions using STARK proofs and Ed25519-signed domain-separated messages. The system integrates on-chain program verification with off-chain proof generation, orchestration, and indexing to provide a complete end-to-end proof lifecycle.
+**Seaflux** is a production-grade zero-knowledge proof anchoring system for Solana that cryptographically verifies validator state transitions using STARK proofs and Ed25519-signed domain-separated messages. The system provides a complete end-to-end solution for generating, validating, anchoring, and indexing cryptographic proofs of Solana validator state changes.
 
-### Core Capabilities
+### Core Problem
 
-- **Proof Generation**: STARK-based zero-knowledge proofs for Solana state validation
-- **On-Chain Anchoring**: Immutable proof records anchored to Solana via Anchor program
-- **Validator Registry**: Token-gated validator registration with 1:1 escrow mechanics
-- **State Indexing**: Real-time synchronization of on-chain proof records to PostgreSQL
-- **Cryptographic Integrity**: Blake3 hashing, Ed25519 signatures, and strict domain separation
+In blockchain systems, especially high-throughput networks like Solana, verifying the correctness of validator state transitions is critical for security and trust. Traditional approaches require:
 
-### Key Features
+- **Full node synchronization**: Downloading and verifying entire blockchain history
+- **Trust in validators**: Assuming validators are honest and correctly processing transactions
+- **Centralized verification**: Relying on third-party services for state verification
+- **High computational overhead**: Re-executing all transactions to verify state
 
-- Byte-precise protocol implementation matching formal specification
-- Deterministic artifact canonicalization for reproducibility
-- Strict transaction ordering enforcement (ComputeBudget → Ed25519 → Anchor)
-- Monotonic sequence and slot-range validation
-- Commitment-level reconciliation (processed → confirmed → finalized)
-- CI/CD with conformance testing (Node.js ↔ Rust proof_hash validation)
+Seaflux solves these problems by:
+
+1. **Generating cryptographic proofs** of validator state transitions without revealing the full computation
+2. **Anchoring proofs on-chain** in an immutable, verifiable format
+3. **Enabling lightweight verification** where anyone can verify state transitions without running a full node
+4. **Providing cryptographic guarantees** that state transitions are correct and sequential
+
+### What Seaflux Does
+
+Seaflux provides a complete system for:
+
+- **Proof Generation**: Creating STARK-based zero-knowledge proofs that demonstrate validator state transitions are correct
+- **On-Chain Anchoring**: Immutably storing proof records on Solana blockchain via an Anchor program
+- **Validator Registry**: Managing a token-gated registry of validators with economic security guarantees
+- **State Indexing**: Real-time synchronization of on-chain proof records to PostgreSQL for querying and analysis
+- **Cryptographic Integrity**: Ensuring all proofs are cryptographically signed and verified using Blake3 hashing and Ed25519 signatures
+
+### Key Innovations
+
+1. **Domain Separation Protocol**: A 110-byte message format that cryptographically binds proofs to specific chain, program, and sequence context
+2. **Monotonic Sequence Enforcement**: On-chain validation ensures proofs are submitted in strict sequential order
+3. **Contiguous Slot Range Validation**: Ensures no gaps or overlaps in validator state coverage
+4. **Deterministic Canonicalization**: JSON artifacts are canonicalized using a strict scheme ensuring reproducibility
+5. **Multi-Level Commitment Tracking**: Tracks proof status through processed → confirmed → finalized states
+
+---
+
+## Why Seaflux?
+
+### The Need for Verifiable State Transitions
+
+Solana's high throughput (65,000+ transactions per second) creates challenges for state verification:
+
+- **Scale**: Verifying all state transitions requires significant computational resources
+- **Trust**: Users must trust validators are processing transactions correctly
+- **Auditability**: Difficult to prove historical state transitions were correct
+- **Light Clients**: Mobile and IoT devices cannot run full Solana validators
+
+### Seaflux's Solution
+
+Seaflux enables:
+
+1. **Lightweight Verification**: Verify state transitions without downloading full blockchain
+2. **Cryptographic Proofs**: Mathematical guarantees that state transitions are correct
+3. **On-Chain Immutability**: Proofs are permanently stored on Solana blockchain
+4. **Economic Security**: Token-gated validator registry provides economic incentives for correct behavior
+5. **Real-Time Indexing**: Fast queries of proof history via PostgreSQL
+
+### Benefits
+
+- **Security**: Cryptographic proofs provide mathematical guarantees of correctness
+- **Efficiency**: Lightweight verification without full node requirements
+- **Transparency**: All proofs are publicly verifiable on-chain
+- **Scalability**: System handles high-throughput proof generation and anchoring
+- **Auditability**: Complete history of state transitions with cryptographic proofs
+
+---
+
+## How It Works
+
+### End-to-End Flow
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    SEAFLUX PROOF LIFECYCLE                      │
+└─────────────────────────────────────────────────────────────────┘
+
+1. PROOF GENERATION
+   ┌─────────────────────────────────────────────┐
+   │ Client/Prover creates artifact:             │
+   │ - start_slot, end_slot                      │
+   │ - state_root_before, state_root_after       │
+   │ - Canonicalize JSON deterministically       │
+   │ - Compute proof_hash = blake3(canonical)    │
+   └─────────────────────────────────────────────┘
+                        │
+                        ▼
+2. DOMAIN SEPARATION & SIGNING
+   ┌─────────────────────────────────────────────┐
+   │ Build 110-byte DS message:                  │
+   │ - Prefix: "SEAFLUX/anchor/v1"               │
+   │ - chain_id, program_id                      │
+   │ - proof_hash, slots, sequence               │
+   │ - Sign with Ed25519 aggregator key          │
+   └─────────────────────────────────────────────┘
+                        │
+                        ▼
+3. TRANSACTION CONSTRUCTION
+   ┌─────────────────────────────────────────────┐
+   │ Assemble transaction:                       │
+   │ [1] ComputeBudget (≥200k CU)                │
+   │ [2] Ed25519::Verify (DS signature)         │
+   │ [3] anchor_proof (Borsh payload)            │
+   └─────────────────────────────────────────────┘
+                        │
+                        ▼
+4. ON-CHAIN VALIDATION
+   ┌─────────────────────────────────────────────┐
+   │ Program validates:                           │
+   │ - Ed25519 signature over DS                  │
+   │ - Sequence monotonicity                      │
+   │ - Slot range contiguity                      │
+   │ - Clock skew limits                          │
+   │ - Write ProofRecord PDA                      │
+   └─────────────────────────────────────────────┘
+                        │
+                        ▼
+5. INDEXING & PERSISTENCE
+   ┌─────────────────────────────────────────────┐
+   │ Indexer monitors accounts:                   │
+   │ - Decode Borsh data                          │
+   │ - Track commitment levels                    │
+   │ - Upsert to PostgreSQL                       │
+   │ - Enable fast queries                        │
+   └─────────────────────────────────────────────┘
+```
+
+### Detailed Process
+
+#### 1. Proof Generation Phase
+
+A proof artifact represents a validator state transition between two Solana slots. The artifact contains:
+
+- **Slot Range**: `start_slot` and `end_slot` defining the range of slots covered
+- **State Roots**: 32-byte hashes representing validator state before and after the transition
+- **Artifact ID**: UUID v4 derived from the proof hash
+
+The artifact is canonicalized using JSON Canonicalization Scheme (JCS):
+- Map keys sorted lexicographically
+- No whitespace or formatting
+- Hex fields lowercased
+- Numbers without scientific notation
+
+This ensures the same logical artifact always produces the same `proof_hash`, enabling idempotency and reproducibility.
+
+#### 2. Domain Separation & Signing
+
+The Domain Separation (DS) message is a 110-byte structure that cryptographically binds the proof to:
+
+- **Protocol Version**: `"SEAFLUX/anchor/v1"` prefix (14 bytes)
+- **Chain Context**: Chain ID (8 bytes) prevents cross-chain replay attacks
+- **Program Identity**: Program ID (32 bytes) binds to specific deployment
+- **Proof Identity**: Proof hash (32 bytes) uniquely identifies the artifact
+- **Temporal Context**: Start/end slots (16 bytes) and sequence number (8 bytes)
+
+The DS message is signed with an Ed25519 aggregator keypair, providing cryptographic proof that the aggregator authorized this specific proof for this specific context.
+
+#### 3. Transaction Construction
+
+Transactions follow a strict three-instruction ordering:
+
+1. **ComputeBudget**: Sets compute unit limit (≥200,000 CU) to ensure sufficient resources
+2. **Ed25519::Verify**: Verifies the aggregator's signature over the 110-byte DS message
+3. **anchor_proof**: The main Anchor instruction that validates and stores the proof
+
+This ordering is enforced on-chain - any deviation results in transaction rejection.
+
+#### 4. On-Chain Validation
+
+The `anchor_proof` instruction performs comprehensive validation:
+
+- **Signature Verification**: Confirms Ed25519 signature is valid for the DS message
+- **Sequence Monotonicity**: Ensures proofs are submitted in order (seq must be last_seq + 1)
+- **Slot Range Validity**: Validates slot ranges are non-empty and ≤2048 slots
+- **Range Contiguity**: Ensures no gaps (start_slot must equal last_end_slot + 1)
+- **Clock Skew**: Prevents replay attacks by limiting timestamp deviation to 120 seconds
+- **Double-Anchoring Prevention**: Checks proof_record doesn't already exist
+
+Upon successful validation, the proof is stored in a Program Derived Address (PDA) and becomes permanently part of the Solana blockchain.
+
+#### 5. Indexing & Persistence
+
+The indexer service monitors on-chain program accounts and:
+
+- **WebSocket Monitoring**: Real-time updates as proofs are anchored
+- **Borsh Decoding**: Decodes account data from binary format
+- **Commitment Tracking**: Tracks proof status through three commitment levels:
+  - `0` (Processed): Transaction received by network
+  - `1` (Confirmed): Transaction confirmed by supermajority
+  - `2` (Finalized): Transaction finalized and irreversible
+- **PostgreSQL Storage**: Enables fast queries of proof history
+
+---
+
+## Use Cases
+
+### 1. Light Client Verification
+
+**Problem**: Mobile devices and IoT sensors cannot run full Solana validators but need to verify state.
+
+**Solution**: Seaflux enables lightweight verification where clients can:
+- Download only proof records (small, ~262 bytes each)
+- Verify cryptographic signatures
+- Trust that state transitions are correct without re-executing transactions
+
+**Example**: A mobile wallet can verify a user's balance change by checking the relevant proof record instead of syncing the entire blockchain.
+
+### 2. Cross-Chain Bridges
+
+**Problem**: Bridges need to verify Solana state to enable cross-chain transfers.
+
+**Solution**: Seaflux proofs provide cryptographic guarantees of Solana state:
+- Bridge contracts can verify proofs on-chain
+- No need to trust bridge operators
+- Enables trustless cross-chain transfers
+
+**Example**: A bridge from Solana to Ethereum can verify Solana account balances using Seaflux proofs verified in an Ethereum smart contract.
+
+### 3. Audit and Compliance
+
+**Problem**: Regulators and auditors need to verify historical state transitions.
+
+**Solution**: Seaflux provides:
+- Immutable proof records on-chain
+- Complete audit trail of state transitions
+- Cryptographic guarantees of correctness
+- Queryable database for analysis
+
+**Example**: An auditor can query all proofs for a specific validator and verify each state transition is correct and sequential.
+
+### 4. State Snapshots
+
+**Problem**: Applications need to create checkpoints of Solana state at specific slots.
+
+**Solution**: Seaflux proofs serve as cryptographically verified state snapshots:
+- Each proof represents a verified state transition
+- State roots provide Merkle tree roots of validator state
+- Can reconstruct state at any proven slot
+
+**Example**: A DeFi protocol can use Seaflux proofs to verify account balances at specific slots for historical analysis.
+
+### 5. Validator Monitoring
+
+**Problem**: Stakeholders need to monitor validator behavior and detect anomalies.
+
+**Solution**: Seaflux enables:
+- Real-time monitoring of validator state transitions
+- Detection of missing or out-of-order proofs
+- Analysis of validator performance metrics
+- Alerting on suspicious patterns
+
+**Example**: A staking service can monitor their validators' proof submission patterns and alert if proofs are missing or delayed.
 
 ---
 
@@ -68,6 +304,9 @@ The Seaflux system comprises four primary components operating in concert:
 
     ┌─────────────────────────────────────────────────────────────────┐
     │                        CLIENT INTERFACE                         │
+    │  • CLI Tool (TypeScript)                                        │
+    │  • REST API Client                                              │
+    │  • Direct Program Interaction                                   │
     └─────────────────────────────────────────────────────────────────┘
                                     │
                                     ▼
@@ -77,6 +316,13 @@ The Seaflux system comprises four primary components operating in concert:
     ║  │ Artifact │  │    DS    │  │   Tx     │  │   RPC    │      ║
     ║  │Validation│  │  Build   │  │ Assembly │  │ Submitter│      ║
     ║  └──────────┘  └──────────┘  └──────────┘  └──────────┘      ║
+    ║                                                                ║
+    ║  Responsibilities:                                             ║
+    ║  • Validate and canonicalize artifacts                         ║
+    ║  • Build domain separation messages                             ║
+    ║  • Construct transactions with strict ordering                 ║
+    ║  • Submit to Solana RPC                                         ║
+    ║  • Enforce idempotency via Idempotency-Key                     ║
     ╚═══════════════════════════════════════════════════════════════╝
             │                                              │
             ▼                                              ▼
@@ -84,14 +330,27 @@ The Seaflux system comprises four primary components operating in concert:
     ║  PROVER (Rust)    ║                    ║  INDEXER SERVICE (TS) ║
     ║ ┌───────────────┐ ║                    ║ ┌───────────────────┐ ║
     ║ │ STARK Circuit │ ║                    ║ │ Account Monitor   │ ║
+    ║ │  Generation   │ ║                    ║ │  (WebSocket)      │ ║
     ║ └───────────────┘ ║                    ║ └───────────────────┘ ║
     ║ ┌───────────────┐ ║                    ║ ┌───────────────────┐ ║
     ║ │  Blake3 Hash  │ ║                    ║ │  Borsh Decoder    │ ║
+    ║ │  Computation │ ║                    ║ │  (Account Data)   │ ║
     ║ └───────────────┘ ║                    ║ └───────────────────┘ ║
     ║ ┌───────────────┐ ║                    ║ ┌───────────────────┐ ║
     ║ │ Ed25519 Sign  │ ║                    ║ │ Commitment Track  │ ║
+    ║ │  (DS Message) │ ║                    ║ │  (0→1→2)          │ ║
     ║ └───────────────┘ ║                    ║ └───────────────────┘ ║
-    ╚═══════════════════╝                    ╚═══════════════════════╝
+    ║                   ║                    ║ ┌───────────────────┐ ║
+    ║  Responsibilities:║                    ║ │  PostgreSQL       │ ║
+    ║  • Generate STARK ║                    ║ │  Upsert Logic     │ ║
+    ║  • Canonicalize   ║                    ║ └───────────────────┘ ║
+    ║  • Compute hashes ║                    ║                       ║
+    ║  • Sign messages  ║                    ║  Responsibilities:     ║
+    ╚═══════════════════╝                    ║  • Monitor accounts  ║
+            │                                ║  • Decode Borsh      ║
+            │                                ║  • Track commitment  ║
+            │                                ║  • Persist to DB    ║
+            │                                ╚═══════════════════════╝
             │                                              │
             │                                              ▼
             │                                  ┌─────────────────────┐
@@ -120,11 +379,11 @@ The Seaflux system comprises four primary components operating in concert:
     ║                                                               ║
     ║  ┌──────────────────────────────────────────────────────┐    ║
     ║  │ PDAs (Program Derived Addresses):                    │    ║
-  ║  │  • Config            [seaflux, config]                  │    ║
-  ║  │  • AggregatorState   [seaflux, aggregator]              │    ║
-  ║  │  • RangeState        [seaflux, range]                   │    ║
-  ║  │  • ProofRecord       [seaflux, proof, hash, seq]        │    ║
-  ║  │  • ValidatorRecord   [seaflux, validator, pubkey]       │    ║
+    ║  │  • Config            [seaflux, config]              │    ║
+    ║  │  • AggregatorState   [seaflux, aggregator]          │    ║
+    ║  │  • RangeState        [seaflux, range]                │    ║
+    ║  │  • ProofRecord       [seaflux, proof, hash, seq]     │    ║
+    ║  │  • ValidatorRecord   [seaflux, validator, pubkey]     │    ║
     ║  └──────────────────────────────────────────────────────┘    ║
     ╚═══════════════════════════════════════════════════════════════╝
 ```
@@ -143,42 +402,41 @@ The Seaflux system comprises four primary components operating in concert:
 
 ### Domain Separation (DS) Message Layout
 
+The Domain Separation message is a critical component that cryptographically binds proofs to their context. It is exactly **110 bytes** and structured as follows:
+
 ```
 ┌────────────────────────────────────────────────────────────────────┐
 │              Domain Separation Message (110 bytes)                 │
 ├─────────┬────────┬────────┬──────────────────────────────────────┤
 │ Offset  │ Length │  Type  │           Description                │
 ├─────────┼────────┼────────┼──────────────────────────────────────┤
-│    0    │   14   │ ASCII  │ Prefix: "SEAFLUX/anchor/v1"             │
-│   14    │    8   │ u64 LE │ Chain ID (103 = Devnet)              │
+│    0    │   14   │ ASCII  │ Prefix: "SEAFLUX/anchor/v1"         │
+│   14    │    8   │ u64 LE │ Chain ID (103 = Devnet)             │
 │   22    │   32   │ Pubkey │ Program ID                           │
 │   54    │   32   │ Blake3 │ Proof Hash                           │
 │   86    │    8   │ u64 LE │ Start Slot (inclusive)               │
 │   94    │    8   │ u64 LE │ End Slot (inclusive)                 │
-│  102    │    8   │ u64 LE │ Sequence Number (monotonic)          │
+│  102    │    8   │ u64 LE │ Sequence Number (monotonic)         │
 └─────────┴────────┴────────┴──────────────────────────────────────┘
                         Total: 110 bytes
 
             DS Hash = blake3(DS) → 32 bytes (stored on-chain)
 ```
 
-The DS message is exactly **110 bytes**, constructed as follows:
+**Purpose of Each Field**:
 
-| Field           | Offset | Length | Type      | Description                          |
-|----------------|--------|--------|-----------|--------------------------------------|
-| Prefix         | 0      | 14     | ASCII     | `"SEAFLUX/anchor/v1"`                   |
-| Chain ID       | 14     | 8      | u64 LE    | Solana chain identifier (103=devnet) |
-| Program ID     | 22     | 32     | Pubkey    | validator_lock program address       |
-| Proof Hash     | 54     | 32     | Blake3    | Hash of canonical artifact JSON      |
-| Start Slot     | 86     | 8      | u64 LE    | Inclusive lower bound                |
-| End Slot       | 94     | 8      | u64 LE    | Inclusive upper bound                |
-| Sequence       | 102    | 8      | u64 LE    | Monotonic proof sequence number      |
+- **Prefix**: Protocol version identifier, enables future protocol upgrades
+- **Chain ID**: Prevents cross-chain replay attacks (103 = Solana Devnet)
+- **Program ID**: Binds proof to specific program deployment
+- **Proof Hash**: Unique identifier for the artifact
+- **Start/End Slots**: Temporal range covered by the proof
+- **Sequence**: Monotonic counter ensuring ordering
 
-**Total**: 110 bytes
-
-**DS Hash**: `ds_hash = blake3(DS)` (32 bytes) — stored on-chain for integrity verification
+The DS message is signed with Ed25519, and the resulting signature is verified on-chain before the proof is accepted.
 
 ### Transaction Ordering Requirements
+
+All `anchor_proof` transactions MUST follow this exact instruction ordering:
 
 ```
 ╔═══════════════════════════════════════════════════════════════════╗
@@ -192,25 +450,27 @@ The DS message is exactly **110 bytes**, constructed as follows:
 ║   [2]  Ed25519Program::Verify                                    ║
 ║        ├─> Public Key: aggregator_pubkey                         ║
 ║        ├─> Message: 110-byte DS                                  ║
-║        └─> Signature: Ed25519 (64 bytes)                         ║
+║        └─> Signature: Ed25519 (64 bytes)                          ║
 ║             │                                                     ║
 ║             ▼                                                     ║
 ║   [3]  ValidatorLockProgram::anchor_proof                        ║
-║        └─> Discriminator (8) + Borsh Payload (212)              ║
+║        └─> Discriminator (8) + Borsh Payload (212)               ║
 ║                                                                   ║
 ║   WARNING: Reordering/omitting instructions → InvalidInstructionOrder║
 ╚═══════════════════════════════════════════════════════════════════╝
 ```
 
-All `anchor_proof` transactions MUST include the following instructions in exact order:
+**Why This Ordering Matters**:
 
-1. **ComputeBudgetProgram::SetComputeUnitLimit** (≥200,000 CU)
-2. **Ed25519Program::Verify** (single signature over 110-byte DS)
-3. **ValidatorLockProgram::anchor_proof** (Anchor instruction with Borsh payload)
+1. **ComputeBudget First**: Ensures sufficient compute units are allocated before expensive operations
+2. **Ed25519 Second**: Signature verification must complete before the Anchor instruction can validate it
+3. **Anchor Last**: The main instruction that uses the verified signature
 
-Failure to maintain this ordering results in on-chain rejection with `InvalidInstructionOrder`.
+This ordering is enforced on-chain - any deviation results in transaction rejection with `InvalidInstructionOrder` error.
 
 ### Canonical Artifact Format
+
+Artifacts are deterministically canonicalized using JSON Canonicalization Scheme (JCS):
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
@@ -231,16 +491,7 @@ Failure to maintain this ordering results in on-chain rejection with `InvalidIns
 └────────────────────────────────────────────────────────────────────┘
 ```
 
-Artifacts are deterministically canonicalized using JSON Canonicalization Scheme (JCS):
-
-- Map keys sorted lexicographically
-- No whitespace or formatting
-- Hex fields lowercased
-- Numbers serialized without scientific notation
-- `artifact_id` as lowercase UUID v4
-- File storage: `ARTIFACT_DIR/YYYY/MM/DD/{artifact_id}.json`
-
-**Required Fields**:
+**Example Artifact**:
 ```json
 {
   "artifact_id": "550e8400-e29b-41d4-a716-446655440000",
@@ -251,15 +502,33 @@ Artifacts are deterministically canonicalized using JSON Canonicalization Scheme
 }
 ```
 
+**Why Canonicalization Matters**:
+
+- **Idempotency**: Same logical artifact always produces same `proof_hash`
+- **Reproducibility**: Anyone can verify the proof hash matches the artifact
+- **Deduplication**: Prevents duplicate proof submissions
+
 ### PDA Seeds and Account Sizes
 
-| Account Type      | Seeds                                  | Size (bytes) |
-|-------------------|----------------------------------------|--------------|
-| Config            | `[b"seaflux", b"config"]`                 | 168          |
-| AggregatorState   | `[b"seaflux", b"aggregator"]`             | 126          |
-| RangeState        | `[b"seaflux", b"range"]`                  | 128          |
-| ProofRecord       | `[b"seaflux", b"proof", proof_hash, seq]` | 262          |
-| ValidatorRecord   | `[b"seaflux", b"validator", pubkey]`      | 136          |
+Program Derived Addresses (PDAs) are deterministically derived addresses that don't have private keys. Seaflux uses PDAs for all on-chain state:
+
+| Account Type      | Seeds                                  | Size (bytes) | Purpose |
+|-------------------|----------------------------------------|--------------|---------|
+| Config            | `[b"seaflux", b"config"]`             | 168          | Global configuration (mint, admin, aggregator keys) |
+| AggregatorState   | `[b"seaflux", b"aggregator"]`         | 126          | Tracks last sequence number |
+| RangeState        | `[b"seaflux", b"range"]`              | 128          | Tracks last end slot for contiguity |
+| ProofRecord       | `[b"seaflux", b"proof", proof_hash, seq]` | 262      | Individual proof records |
+| ValidatorRecord   | `[b"seaflux", b"validator", pubkey]`  | 136          | Validator registration and status |
+
+**PDA Derivation**:
+```rust
+let (pda, bump) = Pubkey::find_program_address(
+    &[b"seaflux", b"config"],
+    program_id
+);
+```
+
+The `bump` seed ensures the address is on the ed25519 curve (required for PDAs).
 
 ---
 
@@ -268,6 +537,8 @@ Artifacts are deterministically canonicalized using JSON Canonicalization Scheme
 ### 1. Prover Service (Rust)
 
 **Location**: `proof-generator/src/main.rs`
+
+**Purpose**: Generates cryptographic proofs of validator state transitions.
 
 **Responsibilities**:
 - Generate STARK proofs for constrained computations
@@ -278,10 +549,10 @@ Artifacts are deterministically canonicalized using JSON Canonicalization Scheme
 - Output signed proof artifact
 
 **Key Dependencies**:
-- `blake3` 1.5
-- `ed25519-dalek` 2.1
-- `serde_json` 1.0
-- `bs58` 0.5
+- `blake3` 1.5: Fast cryptographic hashing
+- `ed25519-dalek` 2.1: Ed25519 signature scheme
+- `serde_json` 1.0: JSON serialization
+- `bs58` 0.5: Base58 encoding for Solana addresses
 
 **Invocation**:
 ```bash
@@ -294,9 +565,13 @@ cargo run -p seaflux-proof-generator -- \
   --seq 1
 ```
 
+**Output**: Signed artifact JSON with proof hash, DS hash, and Ed25519 signature.
+
 ### 2. Orchestrator Service (TypeScript/Node.js)
 
 **Location**: `coordinator/src/server.ts`
+
+**Purpose**: HTTP API service that orchestrates proof submission and anchoring.
 
 **Responsibilities**:
 - REST API for artifact submission (`POST /artifact`, `POST /prove`)
@@ -330,13 +605,17 @@ ARTIFACT_DIR=./coordinator/data/artifacts
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/seaflux
 ```
 
+**Idempotency**: The orchestrator enforces idempotency using the `Idempotency-Key` header. If the same key is used twice, the second request returns the result of the first without re-processing.
+
 ### 3. Indexer Service (TypeScript/Node.js)
 
 **Location**: `db-sync/src/index.ts`
 
+**Purpose**: Monitors on-chain program accounts and syncs data to PostgreSQL.
+
 **Responsibilities**:
 - Monitor Solana program accounts via WebSocket subscriptions
-- Poll for missed account updates
+- Poll for missed account updates (fallback mechanism)
 - Decode Borsh-serialized account data
 - Upsert `validators` and `proofs` tables in PostgreSQL
 - Track commitment levels (processed → confirmed → finalized)
@@ -355,11 +634,20 @@ PROGRAM_ID_VALIDATOR_LOCK=BCx5eHewBbe6Ft2xXpDXTghuiy5WxM636xN5G45KCp5E
 MIN_FINALITY_COMMITMENT=finalized
 ```
 
+**Commitment Tracking**: The indexer tracks three commitment levels:
+- `0` (Processed): Transaction received by network
+- `1` (Confirmed): Transaction confirmed by supermajority of validators
+- `2` (Finalized): Transaction finalized and irreversible
+
+The indexer updates commitment levels as transactions progress through Solana's confirmation process.
+
 ### 4. On-Chain Program (Anchor/Rust)
 
 **Location**: `programs/zk_lock/src/lib.rs`
 
 **Program ID (Devnet)**: `BCx5eHewBbe6Ft2xXpDXTghuiy5WxM636xN5G45KCp5E`
+
+**Purpose**: Validates and stores proof records on Solana blockchain.
 
 **Instructions**:
 
@@ -375,16 +663,17 @@ MIN_FINALITY_COMMITMENT=finalized
 | `ping`               | No-op instruction for testing                   |
 
 **Validation Rules** (enforced in `anchor_proof`):
-- ComputeBudget instruction present with ≥200,000 CU
-- Exactly 1 Ed25519 instruction immediately preceding anchor_proof
-- Ed25519 public key matches current aggregator (or next if seq ≥ activation_seq)
-- Ed25519 message matches constructed 110-byte DS
-- `ds_hash` in instruction payload matches `blake3(DS)`
-- `seq` is monotonically increasing (first proof must be seq=1)
-- `start_slot ≤ end_slot` and `end_slot - start_slot + 1 ≤ 2048`
-- Slot ranges contiguous (start_slot = last_end_slot + 1, first range starts at 1)
-- Clock skew ≤ 120 seconds
-- Config not paused
+
+1. **ComputeBudget Check**: Instruction present with ≥200,000 CU
+2. **Ed25519 Check**: Exactly 1 Ed25519 instruction immediately preceding anchor_proof
+3. **Aggregator Key Check**: Ed25519 public key matches current aggregator (or next if seq ≥ activation_seq)
+4. **DS Message Check**: Ed25519 message matches constructed 110-byte DS
+5. **DS Hash Check**: `ds_hash` in instruction payload matches `blake3(DS)`
+6. **Sequence Check**: `seq` is monotonically increasing (first proof must be seq=1)
+7. **Slot Range Check**: `start_slot ≤ end_slot` and `end_slot - start_slot + 1 ≤ 2048`
+8. **Contiguity Check**: Slot ranges contiguous (start_slot = last_end_slot + 1, first range starts at 1)
+9. **Clock Skew Check**: Clock skew ≤ 120 seconds
+10. **Pause Check**: Config not paused
 
 **Error Codes**:
 - `6000`: InvalidMint
@@ -409,6 +698,8 @@ MIN_FINALITY_COMMITMENT=finalized
 ### 5. CLI Tool (TypeScript/Node.js)
 
 **Location**: `client/src/main.ts`
+
+**Purpose**: Command-line interface for interacting with Seaflux system.
 
 **Commands**:
 ```bash
@@ -437,46 +728,16 @@ npx tsx client/src/main.ts prove \
   --artifact artifact.json
 ```
 
+**Use Cases**:
+- Initial system setup
+- Validator registration
+- Manual proof submission
+- Status queries
+- Administrative operations
+
 ---
 
 ## Deployment Guide
-
-```
-┌────────────────────────────────────────────────────────────────────┐
-│                    DEPLOYMENT WORKFLOW                             │
-├────────────────────────────────────────────────────────────────────┤
-│                                                                    │
-│  [Phase 1] Environment Setup                                      │
-│    ├─ Install: Node.js 20.x, Rust 1.70+, Solana CLI 1.18+        │
-│    ├─ Configure: Devnet RPC, wallet keypair                       │
-│    └─ Dependencies: npm install, cargo build                      │
-│                                                                    │
-│  [Phase 2] Program Deployment                                     │
-│    ├─ Build: anchor build                                         │
-│    ├─ Deploy: anchor deploy --provider.cluster devnet             │
-│    └─ Verify: solana program show <PROGRAM_ID>                    │
-│                                                                    │
-│  [Phase 3] Infrastructure Provisioning                            │
-│    ├─ PostgreSQL: docker run postgres:15                          │
-│    ├─ Migrations: bash scripts/db_migrate.sh                      │
-│    └─ Keys: node scripts/gen_aggregator_key.js                    │
-│                                                                    │
-│  [Phase 4] On-Chain Initialization                                │
-│    ├─ Config: npx tsx client/src/main.ts init-config                │
-│    └─ Validator: npx tsx client/src/main.ts register                │
-│                                                                    │
-│  [Phase 5] Service Launch                                         │
-│    ├─ Orchestrator: node orchestrator/dist/server.js              │
-│    ├─ Indexer: node indexer/dist/index.js                         │
-│    └─ Health: curl http://localhost:8080/health                   │
-│                                                                    │
-│  [Phase 6] Operational Verification                               │
-│    ├─ Submit: curl -X POST /prove                                 │
-│    ├─ Anchor: curl -X POST /anchor                                │
-│    └─ Query: psql -c "SELECT * FROM proofs"                       │
-│                                                                    │
-└────────────────────────────────────────────────────────────────────┘
-```
 
 ### Prerequisites
 
@@ -489,7 +750,7 @@ npx tsx client/src/main.ts prove \
 | PostgreSQL   | 15+     | Indexer database backend                   |
 | Docker       | 20+     | Optional containerized deployment          |
 
-### Environment Setup
+### Quick Start
 
 1. **Clone Repository**
    ```bash
@@ -607,14 +868,14 @@ Migrations applied:
 **Orchestrator**:
 ```bash
 npm --prefix coordinator run build
-node orchestrator/dist/src/server.js
+node coordinator/dist/src/server.js
 # Listening on port 8080
 ```
 
 **Indexer**:
 ```bash
 npm --prefix db-sync run build
-node indexer/dist/index.js
+node db-sync/dist/src/index.js
 # Monitoring program accounts...
 ```
 
@@ -1067,7 +1328,7 @@ E2E script performs:
   - Conformance: Node ↔ Rust proof_hash validation passing
   - Program: Rust unit tests covering account sizes (Config=168, ValidatorRecord=136, ProofRecord=262), DS prefix (14 bytes), error codes (6000-6017)
 
-### Completed Objectives (Devnet POC Execution Plan)
+### Completed Objectives
 
 - [x] On-chain program with DS/Ed25519/sequence/range/skew checks
 - [x] Orchestrator endpoints (/artifact, /anchor, /prove) with DS construction
@@ -1101,108 +1362,6 @@ E2E script performs:
 - **Indexer Scalability**: Current implementation uses WebSocket subscriptions with polling fallback; for high-throughput production use, consider dedicated Geyser plugin.
 - **Key Management**: CLI requires manual Solana keypair files; production deployments should consider hardware wallet or MPC integration.
 - **Commitment Tracking**: Indexer reconciles commitment levels asynchronously; initial proofs appear with `commitment_level=0` (processed) and upgrade to 1 (confirmed) and 2 (finalized) within minutes.
-
----
-
-## Technical Documentation
-
-### Comprehensive Test Report
-
-**Test Validation Summary**
-
-```
-╔══════════════════════════════════════════════════════════════════╗
-║              Seaflux Test Validation Status                   ║
-╠══════════════════════════════════════════════════════════════════╣
-║                                                                  ║
-║  Test Coverage:                                                  ║
-║  • Known Answer Tests (KATs)                     [5 suites]      ║
-║  • Rust Unit Tests                               [2 tests]       ║
-║  • On-Chain Program Verification                 [DEPLOYED]      ║
-║  • Protocol Conformance Validation               [PASSING]       ║
-║                                                                  ║
-║  Test Methodology:                                               ║
-║  • Domain Separation (DS) layout verification                    ║
-║  • Anchor instruction Borsh encoding validation                  ║
-║  • Canonical JSON serialization compliance                       ║
-║  • Program Derived Address (PDA) derivation                      ║
-║  • Account size specification matching                           ║
-║                                                                  ║
-║  Golden Vectors (Known Answer Tests):                            ║
-║  • scripts/kats/ds_kat.js            - DS construction           ║
-║  • scripts/kats/ds_negative_kat.js   - Error handling            ║
-║  • scripts/kats/anchor_proof_kat.js  - Borsh encoding            ║
-║  • scripts/kats/canonical_kat.js     - JSON canonicalization     ║
-║  • scripts/kats/pda_kat.js           - PDA derivation            ║
-║                                                                  ║
-║  Conformance Testing:                                            ║
-║  • scripts/conformance.js            - Node ↔ Rust validation    ║
-║                                                                  ║
-║  Quality Metrics:                                                ║
-║  • #![forbid(unsafe_code)] enforced                              ║
-║  • #![deny(clippy::unwrap_used, clippy::expect_used)]            ║
-║  • All errors via Result<T,E>                                    ║
-║  • Account sizes verified: Config=168, ValidatorRecord=136,      ║
-║    AggregatorState=126, RangeState=128, ProofRecord=262          ║
-║  • DS prefix verified: "SEAFLUX/anchor/v1" (14 bytes)               ║
-║  • DS total length verified: 110 bytes                           ║
-║                                                                  ║
-║  Deployment Status:                                              ║
-║  • Program ID: BCx5eHewBbe6Ft2xXpDXTghuiy5WxM636xN5G45KCp5E      ║
-║  • Network: Solana Devnet                                        ║
-║  • Status: OPERATIONAL                                           ║
-║                                                                  ║
-║  Test Execution:                                                 ║
-║  • npm run test:kats     - Run all KATs                          ║
-║  • npm run conformance   - Cross-language validation             ║
-║  • cargo test            - Rust unit tests                       ║
-║                                                                  ║
-╚══════════════════════════════════════════════════════════════════╝
-```
-
-**Validation Highlights**:
-
-The Seaflux test suite provides comprehensive validation of the protocol implementation:
-
-- **Account Size Verification**: Byte-precise validation of all on-chain account layouts matching specification exactly
-  - Config: 168 bytes (32+32+32+32+8+8+1+1+22)
-  - ValidatorRecord: 136 bytes (32+32+8+1+8+55)
-  - AggregatorState: 126 bytes (32+8+86)
-  - RangeState: 128 bytes (8+120)
-  - ProofRecord: 262 bytes (16+8+8+32+4+32+32+32+32+8+8+32+1+12+5)
-
-- **Protocol Constants**: All constants verified against specification
-  - DS_PREFIX: "SEAFLUX/anchor/v1" (14 bytes)
-  - MAX_SLOTS_PER_ARTIFACT: 2048
-  - MAX_CLOCK_SKEW_SECS: 120
-
-- **Cryptographic Integrity**: Blake3 hash computation, Ed25519 signature verification, 110-byte domain separation message construction
-
-- **Code Quality**: Strictest Rust lints enforced
-  - `#![forbid(unsafe_code)]`
-  - `#![deny(clippy::all, clippy::pedantic, clippy::nursery, clippy::cargo)]`
-  - `#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]`
-
-**Key Validation Areas**:
-
-| Category | Tests | Status | Location |
-|----------|-------|--------|----------|
-| Domain Separation Protocol | 2 KATs | PASSING | scripts/kats/ds_kat.js, ds_negative_kat.js |
-| Anchor Instruction Encoding | 1 KAT | PASSING | scripts/kats/anchor_proof_kat.js |
-| Canonical JSON | 1 KAT | PASSING | scripts/kats/canonical_kat.js |
-| PDA Derivation | 1 KAT | PASSING | scripts/kats/pda_kat.js |
-| Rust Unit Tests | 2 tests | PASSING | programs/validator_lock/src/lib.rs |
-| Conformance (Node ↔ Rust) | 1 suite | PASSING | scripts/conformance.js |
-| On-Chain Deployment | Verified | OPERATIONAL | BCx5eHewBbe6Ft2xXpDXTghuiy5WxM636xN5G45KCp5E |
-
----
-
-### Protocol Specifications
-
-For detailed protocol specifications, refer to:
-- **Technical Specification**: `TECHNICAL_SPECIFICATION.md` — byte-precise protocol contracts, account layouts, instruction encodings
-- **Sprint Plan**: `Devnet-Sprint-Plan.md` — development tasks and acceptance criteria
-- **Testing Gap Analysis**: `Devnet-Testing-Gap-Analysis.md` — test coverage matrix and validation strategy
 
 ---
 

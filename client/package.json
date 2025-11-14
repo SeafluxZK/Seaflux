@@ -1,10 +1,10 @@
 {
-  "name": "zksl-client",
+  "name": "seaflux-client",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "bin": {
-    "zksl": "dist/main.js"
+    "seaflux": "dist/main.js"
   },
   "scripts": {
     "build": "tsc -p .",
@@ -16,7 +16,7 @@
     "commander": "^12.1.0",
     "dotenv": "^16.4.5",
     "tweetnacl": "^1.0.3",
-    "zksl-root": "file:.."
+    "seaflux-root": "file:.."
   },
   "devDependencies": {
     "@types/node": "^20.11.17",

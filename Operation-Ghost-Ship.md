@@ -1,6 +1,6 @@
 ## Operation Ghost Ship
 
-Mission: Elevate zkSealevel from Devnet POC to a public, verifiable Solana Testnet deployment with production-grade cryptography, byte-precise protocol contracts, rigorous observability, and secure operations. All components MUST be real, reproducible, and auditable end-to-end.
+Mission: Elevate Seaflux from Devnet POC to a public, verifiable Solana Testnet deployment with production-grade cryptography, byte-precise protocol contracts, rigorous observability, and secure operations. All components MUST be real, reproducible, and auditable end-to-end.
 
 This specification is normative. Terms such as MUST, MUST NOT, SHALL, SHOULD, and MAY follow RFC 2119 semantics.
 
@@ -107,7 +107,7 @@ Components:
 
 #### 6.1 Domain Separation (unchanged from v1)
 Length = 110 bytes (MUST be exact). Layout (offset, length, type):
-- 0, 14, ASCII: `"zKSL/anchor/v1"` (bytes: 7A 4B 53 4C 2F 61 6E 63 68 6F 72 2F 76 31)
+- 0, 14, ASCII: `"SEAFLUX/anchor/v1"` (bytes: 7A 4B 53 4C 2F 61 6E 63 68 6F 72 2F 76 31)
 - 14, 8, u64 LE: `chain_id` (Testnet = 102; bytes: 66 00 00 00 00 00 00 00)
 - 22, 32, bytes: `program_id` (raw 32-byte pubkey)
 - 54, 32, bytes: `proof_hash` (Blake3 of canonical artifact JSON)
@@ -121,7 +121,7 @@ Transaction instruction ordering (strict): ComputeBudget(SetComputeUnitLimit ≥
 
 Example (Testnet binding, illustrative values; hex shown with spaces between fields, not stored):
 ```
-"zKSL/anchor/v1" |
+"SEAFLUX/anchor/v1" |
 66 00 00 00 00 00 00 00 |
 <32B program_id> |
 <32B proof_hash> |
@@ -171,7 +171,7 @@ Account metas (order is normative):
 2. `config` (writable)
 3. `aggregator_state` (writable, PDA)
 4. `range_state` (writable, PDA)
-5. `proof_record_v2` (writable, PDA; seeds: `["zksl","proof2", proof_hash, seq_le8]`)
+5. `proof_record_v2` (writable, PDA; seeds: `["seaflux","proof2", proof_hash, seq_le8]`)
 6. `sysvar_instructions` (read-only)
 7. `system_program` (read-only)
 
@@ -208,7 +208,7 @@ Prove a bounded, hash-linked transition from `state_root_before` to `state_root_
 
 #### 7.2 AIR (Rescue-Prime based accumulator)
 Let `steps = end_slot - start_slot + 1` (MUST satisfy `1 ≤ steps ≤ 2048`).
-Define a Rescue-Prime permutation `H(x, slot, proof_hash)` with domain separation (e.g., prefix tag `"zksl::v2::acc"` and the `proof_hash` bytes absorbed prior to rounds).
+Define a Rescue-Prime permutation `H(x, slot, proof_hash)` with domain separation (e.g., prefix tag `"seaflux::v2::acc"` and the `proof_hash` bytes absorbed prior to rounds).
 
 Trace:
 - Single main column `acc[i]` for `i = 0..steps`.
@@ -254,7 +254,7 @@ Validation steps (MUST be enforced in this order where applicable):
 11. Emit event with fields `{ artifact_id, proof_hash, seq, ds_hash, stark_pi_hash, stark_proof_hash }`.
 
 #### 8.2 PDA
-`ProofRecordV2` PDA seeds: `["zksl","proof2", proof_hash, seq_le8]` (MUST be little-endian for `seq`).
+`ProofRecordV2` PDA seeds: `["seaflux","proof2", proof_hash, seq_le8]` (MUST be little-endian for `seq`).
 
 #### 8.3 Backward Compatibility
 The v1 instruction and account remain valid. coordinator MUST use v2 on Testnet. db-sync MUST decode and persist both versions.
@@ -383,17 +383,17 @@ Examples:
 
 #### 14.2 Metrics (Prometheus)
 Counters:
-- `zksl_orch_prove_total{result="ok|error"}`
-- `zksl_orch_anchor_total{result="ok|error"}`
-- `zksl_db-sync_commitment_updates_total{level="0|1|2"}`
+- `seaflux_orch_prove_total{result="ok|error"}`
+- `seaflux_orch_anchor_total{result="ok|error"}`
+- `seaflux_db-sync_commitment_updates_total{level="0|1|2"}`
 
 Histograms (ms):
-- `zksl_orch_prove_duration_ms`
-- `zksl_orch_anchor_submit_duration_ms`
+- `seaflux_orch_prove_duration_ms`
+- `seaflux_orch_anchor_submit_duration_ms`
 
 Gauges:
-- `zksl_orch_seq_last` (last observed seq)
-- `zksl_db-sync_lag_slots`
+- `seaflux_orch_seq_last` (last observed seq)
+- `seaflux_db-sync_lag_slots`
 
 Alerts (examples):
 - High 5xx on POSTs (≥1% over 5 min)

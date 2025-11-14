@@ -25,7 +25,7 @@ const PROGRAM_ID = process.env.PROGRAM_ID_VALIDATOR_LOCK || "";
 const CHAIN_ID = BigInt(process.env.CHAIN_ID || "103");
 const AGG_KEY_PATH = process.env.AGGREGATOR_KEYPAIR_PATH || "./keys/aggregator.json";
 const ARTIFACT_DIR = process.env.ARTIFACT_DIR || "./coordinator/data/artifacts";
-const DATABASE_URL = process.env.DATABASE_URL || "postgres://postgres:postgres@localhost:5432/zksl";
+const DATABASE_URL = process.env.DATABASE_URL || "postgres://postgres:postgres@localhost:5432/seaflux";
 
 function isStarkRequired(): boolean {
   return (process.env.REQUIRE_STARK ?? "1") !== "0";
@@ -461,22 +461,22 @@ async function submitAnchorProof(params: {
 
   const programId = new web3.PublicKey(params.programIdStr);
   const configPda = web3.PublicKey.findProgramAddressSync(
-    [Buffer.from("zksl"), Buffer.from("config")],
+    [Buffer.from("seaflux"), Buffer.from("config")],
     programId,
   )[0];
 
   const aggregatorStatePda = web3.PublicKey.findProgramAddressSync(
-    [Buffer.from("zksl"), Buffer.from("aggregator")],
+    [Buffer.from("seaflux"), Buffer.from("aggregator")],
     programId,
   )[0];
 
   const rangeStatePda = web3.PublicKey.findProgramAddressSync(
-    [Buffer.from("zksl"), Buffer.from("range")],
+    [Buffer.from("seaflux"), Buffer.from("range")],
     programId,
   )[0];
 
   const proofRecordPda = web3.PublicKey.findProgramAddressSync(
-    [Buffer.from("zksl"), Buffer.from("proof"), proofHash32, seqLe],
+    [Buffer.from("seaflux"), Buffer.from("proof"), proofHash32, seqLe],
     programId,
   )[0];
   

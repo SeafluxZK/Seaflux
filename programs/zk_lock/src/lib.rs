@@ -1,7 +1,7 @@
-//! Validator Lock Program for zkSealevel
+//! Validator Lock Program for Seaflux
 //! 
 //! This program implements the on-chain validator registration, proof anchoring,
-//! and token locking mechanisms for the zkSealevel system as specified in the
+//! and token locking mechanisms for the Seaflux system as specified in the
 //! Master Blueprint and POC Execution Plan.
 
 #![forbid(unsafe_code)]
@@ -48,7 +48,7 @@ pub mod zk_lock {
 
     pub fn initialize(ctx: Context<Initialize>, args: InitializeArgs) -> Result<()> {
         let cfg = &mut ctx.accounts.config;
-        cfg.zksl_mint = ctx.accounts.zksl_mint.key();
+        cfg.seaflux_mint = ctx.accounts.seaflux_mint.key();
         cfg.admin = ctx.accounts.admin.key();
         cfg.aggregator_pubkey = args.aggregator_pubkey;
         cfg.next_aggregator_pubkey = args.next_aggregator_pubkey;
@@ -66,7 +66,7 @@ pub mod zk_lock {
         require!(ctx.accounts.config.paused == 0, ErrorCode::Paused);
         require!(ctx.accounts.validator_record.status == 0, ErrorCode::StatusNotActive);
         // Ensure escrow holds exactly 1 token (10^decimals base units)
-        let decimals = ctx.accounts.zksl_mint.decimals;
+        let decimals = ctx.accounts.seaflux_mint.decimals;
         let amount: u64 = 10u64.pow(decimals as u32);
         require!(ctx.accounts.validator_escrow.amount == amount, ErrorCode::InvalidLockAmount);
         // Transfer back to validator ATA using escrow PDA as signer
@@ -76,10 +76,10 @@ pub mod zk_lock {
             authority: ctx.accounts.escrow_authority.to_account_info(),
         };
         let validator_key = ctx.accounts.validator.key();
-        let seeds = &[b"zksl".as_ref(), b"escrow".as_ref(), validator_key.as_ref()];
+        let seeds = &[b"seaflux".as_ref(), b"escrow".as_ref(), validator_key.as_ref()];
         let (_pda, bump) = Pubkey::find_program_address(seeds, ctx.program_id);
         let bump_slice = &[bump];
-        let signer_seeds: &[&[u8]] = &[b"zksl".as_ref(), b"escrow".as_ref(), validator_key.as_ref(), bump_slice];
+        let signer_seeds: &[&[u8]] = &[b"seaflux".as_ref(), b"escrow".as_ref(), validator_key.as_ref(), bump_slice];
         let signers_seeds = &[signer_seeds];
         let cpi_ctx = CpiContext::new_with_signer(
             ctx.accounts.token_program.to_account_info(),
@@ -93,16 +93,16 @@ pub mod zk_lock {
 
     pub fn register_validator(ctx: Context<RegisterValidator>) -> Result<()> {
         require!(ctx.accounts.config.paused == 0, ErrorCode::Paused);
-        // Transfer exactly 1 token of zKSL (10^decimals base units) from validator ATA to escrow
-        let mint = ctx.accounts.zksl_mint.key();
-        require_keys_eq!(mint, ctx.accounts.config.zksl_mint, ErrorCode::InvalidMint);
+        // Transfer exactly 1 token of SEAFLUX (10^decimals base units) from validator ATA to escrow
+        let mint = ctx.accounts.seaflux_mint.key();
+        require_keys_eq!(mint, ctx.accounts.config.seaflux_mint, ErrorCode::InvalidMint);
         // Prevent double registration if record already exists and is active
         let rec_existing = &ctx.accounts.validator_record;
         if rec_existing.validator_pubkey != Pubkey::default() {
             require!(rec_existing.status != 0, ErrorCode::AlreadyRegistered);
         }
         // Transfer
-        let decimals = ctx.accounts.zksl_mint.decimals;
+        let decimals = ctx.accounts.seaflux_mint.decimals;
         let amount: u64 = 10u64.pow(decimals as u32);
         let cpi_accounts = Transfer {
             from: ctx.accounts.validator_ata.to_account_info(),
@@ -297,9 +297,9 @@ pub mod zk_lock {
         msg!("proof_record: {}", ctx.accounts.proof_record.key());
         // Derive PDAs on-chain and log them for comparison
         let prog_id = ctx.program_id;
-        let agg_pda = Pubkey::find_program_address(&[b"zksl", b"aggregator"], prog_id).0;
-        let rng_pda = Pubkey::find_program_address(&[b"zksl", b"range"], prog_id).0;
-        let pr_pda = Pubkey::find_program_address(&[b"zksl", b"proof", &proof_hash, &seq.to_le_bytes()], prog_id).0;
+        let agg_pda = Pubkey::find_program_address(&[b"seaflux", b"aggregator"], prog_id).0;
+        let rng_pda = Pubkey::find_program_address(&[b"seaflux", b"range"], prog_id).0;
+        let pr_pda = Pubkey::find_program_address(&[b"seaflux", b"proof", &proof_hash, &seq.to_le_bytes()], prog_id).0;
         msg!("expected_aggregator_state: {}", agg_pda);
         msg!("expected_range_state: {}", rng_pda);
         msg!("expected_proof_record: {}", pr_pda);
@@ -315,8 +315,8 @@ pub struct Initialize<'info> {
     pub payer: Signer<'info>,
     /// CHECK: admin is recorded only
     pub admin: UncheckedAccount<'info>,
-    pub zksl_mint: Account<'info, Mint>,
-    #[account(init, payer = payer, seeds = [b"zksl".as_ref(), b"config".as_ref()], bump, space = 8 + Config::SIZE)]
+    pub seaflux_mint: Account<'info, Mint>,
+    #[account(init, payer = payer, seeds = [b"seaflux".as_ref(), b"config".as_ref()], bump, space = 8 + Config::SIZE)]
     pub config: Account<'info, Config>,
     pub system_program: Program<'info, System>,
 }
@@ -326,15 +326,15 @@ pub struct Initialize<'info> {
 pub struct RegisterValidator<'info> {
     #[account(mut)]
     pub validator: Signer<'info>,
-    pub zksl_mint: Account<'info, Mint>,
-    #[account(mut, has_one = zksl_mint)]
+    pub seaflux_mint: Account<'info, Mint>,
+    #[account(mut, has_one = seaflux_mint)]
     pub config: Account<'info, Config>,
-    #[account(init_if_needed, payer = validator, seeds = [b"zksl".as_ref(), b"validator".as_ref(), validator.key().as_ref()], bump, space = 8 + ValidatorRecord::SIZE)]
+    #[account(init_if_needed, payer = validator, seeds = [b"seaflux".as_ref(), b"validator".as_ref(), validator.key().as_ref()], bump, space = 8 + ValidatorRecord::SIZE)]
     pub validator_record: Account<'info, ValidatorRecord>,
     /// CHECK: PDA authority for escrow
-    #[account(seeds = [b"zksl".as_ref(), b"escrow".as_ref(), validator.key().as_ref()], bump)]
+    #[account(seeds = [b"seaflux".as_ref(), b"escrow".as_ref(), validator.key().as_ref()], bump)]
     pub escrow_authority: UncheckedAccount<'info>,
-    #[account(init_if_needed, payer = validator, associated_token::mint = zksl_mint, associated_token::authority = escrow_authority, associated_token::token_program = token_program)]
+    #[account(init_if_needed, payer = validator, associated_token::mint = seaflux_mint, associated_token::authority = escrow_authority, associated_token::token_program = token_program)]
     pub validator_escrow: Account<'info, TokenAccount>,
     #[account(mut)]
     pub validator_ata: Account<'info, TokenAccount>,
@@ -356,9 +356,9 @@ pub struct UpdateConfig<'info> {
 pub struct InitState<'info> {
     #[account(mut)]
     pub payer: Signer<'info>,
-    #[account(init, payer = payer, seeds = [b"zksl".as_ref(), b"aggregator".as_ref()], bump, space = 8 + AggregatorState::SIZE)]
+    #[account(init, payer = payer, seeds = [b"seaflux".as_ref(), b"aggregator".as_ref()], bump, space = 8 + AggregatorState::SIZE)]
     pub aggregator_state: Account<'info, AggregatorState>,
-    #[account(init, payer = payer, seeds = [b"zksl".as_ref(), b"range".as_ref()], bump, space = 8 + RangeState::SIZE)]
+    #[account(init, payer = payer, seeds = [b"seaflux".as_ref(), b"range".as_ref()], bump, space = 8 + RangeState::SIZE)]
     pub range_state: Account<'info, RangeState>,
     pub system_program: Program<'info, System>,
 }
@@ -368,13 +368,13 @@ pub struct InitState<'info> {
 pub struct UnlockValidator<'info> {
     #[account(mut)]
     pub validator: Signer<'info>,
-    pub zksl_mint: Account<'info, Mint>,
-    #[account(mut, has_one = zksl_mint)]
+    pub seaflux_mint: Account<'info, Mint>,
+    #[account(mut, has_one = seaflux_mint)]
     pub config: Account<'info, Config>,
-    #[account(mut, seeds = [b"zksl".as_ref(), b"validator".as_ref(), validator.key().as_ref()], bump)]
+    #[account(mut, seeds = [b"seaflux".as_ref(), b"validator".as_ref(), validator.key().as_ref()], bump)]
     pub validator_record: Account<'info, ValidatorRecord>,
     /// CHECK: PDA authority for escrow
-    #[account(seeds = [b"zksl".as_ref(), b"escrow".as_ref(), validator.key().as_ref()], bump)]
+    #[account(seeds = [b"seaflux".as_ref(), b"escrow".as_ref(), validator.key().as_ref()], bump)]
     pub escrow_authority: UncheckedAccount<'info>,
     #[account(mut)]
     pub validator_escrow: Account<'info, TokenAccount>,
@@ -404,7 +404,7 @@ pub struct UpdateConfigArgs {
 /// Config account
 #[account]
 pub struct Config {
-    pub zksl_mint: Pubkey,
+    pub seaflux_mint: Pubkey,
     pub admin: Pubkey,
     pub aggregator_pubkey: Pubkey,
     pub next_aggregator_pubkey: Pubkey,
@@ -530,11 +530,11 @@ pub struct AnchorProof<'info> {
     pub submitted_by: Signer<'info>,
     #[account(mut)]
     pub config: Account<'info, Config>,
-    #[account(mut, seeds = [b"zksl".as_ref(), b"aggregator".as_ref()], bump)]
+    #[account(mut, seeds = [b"seaflux".as_ref(), b"aggregator".as_ref()], bump)]
     pub aggregator_state: Account<'info, AggregatorState>,
-    #[account(mut, seeds = [b"zksl".as_ref(), b"range".as_ref()], bump)]
+    #[account(mut, seeds = [b"seaflux".as_ref(), b"range".as_ref()], bump)]
     pub range_state: Account<'info, RangeState>,
-    #[account(init_if_needed, payer = submitted_by, seeds = [b"zksl".as_ref(), b"proof".as_ref(), proof_hash.as_ref(), &seq.to_le_bytes()], bump, space = 8 + ProofRecord::SIZE)]
+    #[account(init_if_needed, payer = submitted_by, seeds = [b"seaflux".as_ref(), b"proof".as_ref(), proof_hash.as_ref(), &seq.to_le_bytes()], bump, space = 8 + ProofRecord::SIZE)]
     pub proof_record: Account<'info, ProofRecord>,
     /// CHECK: instructions sysvar
     #[account(address = sysvar_instructions::ID)]
@@ -567,18 +567,18 @@ pub struct EchoAccounts<'info> {
     #[account(mut)]
     pub config: Account<'info, Config>,
     /// CHECK: PDA, observed only
-    #[account(seeds = [b"zksl".as_ref(), b"aggregator".as_ref()], bump)]
+    #[account(seeds = [b"seaflux".as_ref(), b"aggregator".as_ref()], bump)]
     pub aggregator_state: UncheckedAccount<'info>,
     /// CHECK: PDA, observed only
-    #[account(seeds = [b"zksl".as_ref(), b"range".as_ref()], bump)]
+    #[account(seeds = [b"seaflux".as_ref(), b"range".as_ref()], bump)]
     pub range_state: UncheckedAccount<'info>,
     /// CHECK: PDA, observed only
-    #[account(seeds = [b"zksl".as_ref(), b"proof".as_ref(), proof_hash.as_ref(), &seq.to_le_bytes()], bump)]
+    #[account(seeds = [b"seaflux".as_ref(), b"proof".as_ref(), proof_hash.as_ref(), &seq.to_le_bytes()], bump)]
     pub proof_record: UncheckedAccount<'info>,
     pub system_program: Program<'info, System>,
 }
 
-const DS_PREFIX: &[u8] = b"zKSL/anchor/v1"; // 14 bytes
+const DS_PREFIX: &[u8] = b"SEAFLUX/anchor/v1"; // 14 bytes
 const MAX_SLOTS_PER_ARTIFACT: u64 = 2048;
 const MAX_CLOCK_SKEW_SECS: i64 = 120;
 

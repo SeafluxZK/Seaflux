@@ -13,7 +13,7 @@ export function buildDS(
   seq: bigint,
 ): { ds: Buffer; dsHash: Buffer } {
   const ds = Buffer.concat([
-    Buffer.from("zKSL/anchor/v1", "utf8"),
+    Buffer.from("SEAFLUX/anchor/v1", "utf8"),
     enc64(chainId),
     Buffer.from(programId),
     Buffer.from(proofHash),

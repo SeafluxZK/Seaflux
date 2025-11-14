@@ -9,11 +9,11 @@ export async function fetchConfig(programIdStr: string, rpcUrl: string): Promise
   const web3 = await import("@solana/web3.js");
   const programId = new web3.PublicKey(programIdStr);
   const connection = new web3.Connection(rpcUrl, { commitment: (process.env.MIN_FINALITY_COMMITMENT as Commitment) || "finalized" });
-  const pda = web3.PublicKey.findProgramAddressSync([Buffer.from("zksl"), Buffer.from("config")], programId)[0];
+  const pda = web3.PublicKey.findProgramAddressSync([Buffer.from("seaflux"), Buffer.from("config")], programId)[0];
   const acc = await connection.getAccountInfo(pda, { commitment: (process.env.MIN_FINALITY_COMMITMENT as Commitment) || "finalized" });
   if (!acc) throw new Error("config account not found");
   const data: Buffer = acc.data;
-  let off = 8 + 32 + 32; // zksl_mint + admin
+  let off = 8 + 32 + 32; // seaflux_mint + admin
   const aggregator_pubkey = data.subarray(off, off + 32); off += 32;
   const next_aggregator_pubkey = data.subarray(off, off + 32); off += 32;
   const activation_seq = data.readBigUInt64LE(off); off += 8;
@@ -30,7 +30,7 @@ export async function fetchLastSeq(programIdStr: string, rpcUrl: string): Promis
   const web3 = await import("@solana/web3.js");
   const programId = new web3.PublicKey(programIdStr);
   const connection = new web3.Connection(rpcUrl, { commitment: (process.env.MIN_FINALITY_COMMITMENT as Commitment) || "finalized" });
-  const pda = web3.PublicKey.findProgramAddressSync([Buffer.from("zksl"), Buffer.from("aggregator")], programId)[0];
+  const pda = web3.PublicKey.findProgramAddressSync([Buffer.from("seaflux"), Buffer.from("aggregator")], programId)[0];
   const acc = await connection.getAccountInfo(pda, { commitment: (process.env.MIN_FINALITY_COMMITMENT as Commitment) || "finalized" });
   if (!acc) return 0n;
   const data: Buffer = acc.data;

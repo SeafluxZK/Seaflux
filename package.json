@@ -1,5 +1,5 @@
 {
-  "name": "zksl-root",
+  "name": "seaflux-root",
   "private": true,
   "scripts": {
     "kat:ds": "node scripts/kats/ds_kat.js",

@@ -9,7 +9,7 @@ import { upsertProof, upsertValidator, updateLastSignature } from "./db.js";
 // types and decode functions moved to codec.ts for testability
 
 async function main(): Promise<void> {
-  const databaseUrl = process.env.DATABASE_URL || "postgres://postgres:postgres@localhost:5432/zksl";
+  const databaseUrl = process.env.DATABASE_URL || "postgres://postgres:postgres@localhost:5432/seaflux";
   const rpcUrl = process.env.RPC_URL || "http://localhost:8899";
   const programIdStr = process.env.PROGRAM_ID_VALIDATOR_LOCK || "";
   if (!programIdStr) throw new Error("PROGRAM_ID_VALIDATOR_LOCK is required");

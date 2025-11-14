@@ -5,7 +5,7 @@ function enc64(n) { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); re
 
 function buildDS(chainId, programId32, proofHash32, startSlot, endSlot, seq) {
   const ds = Buffer.concat([
-    Buffer.from('zKSL/anchor/v1', 'utf8'),
+    Buffer.from('SEAFLUX/anchor/v1', 'utf8'),
     enc64(chainId),
     Buffer.from(programId32),
     Buffer.from(proofHash32),

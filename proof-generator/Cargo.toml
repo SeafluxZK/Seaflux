@@ -1,12 +1,12 @@
 [workspace]
 
 [package]
-name = "zksl-proof-generator"
+name = "seaflux-proof-generator"
 version = "0.1.0"
 edition = "2021"
-description = "zkSealevel prover for STARK proof generation and DS signing"
+description = "Seaflux prover for STARK proof generation and DS signing"
 license = "MIT"
-repository = "https://github.com/zkSLLabs/zkSealevel"
+repository = "https://github.com/SeafluxLabs/Seaflux"
 readme = "../README.md"
 keywords = ["solana", "zk", "proof", "stark", "anchor"]
 categories = ["cryptography"]

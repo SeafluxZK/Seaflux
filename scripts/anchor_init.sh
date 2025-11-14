@@ -7,7 +7,7 @@ export LC_ALL=C
 
 require() {
   if ! command -v "$1" >/dev/null 2>&1; then
-    echo "[zkSL][anchor] missing: $1" >&2
+    echo "[Seaflux][anchor] missing: $1" >&2
     exit 1
   fi
 }
@@ -24,6 +24,6 @@ solana config set --url "$RPC_URL" >/dev/null
 # Print program id for recordkeeping
 anchor keys list || true
 
-echo "[zkSL][anchor] Program ID: ${PROGRAM_ID_VALIDATOR_LOCK}"
+echo "[Seaflux][anchor] Program ID: ${PROGRAM_ID_VALIDATOR_LOCK}"
 
-echo "[zkSL][anchor] Reminder: run initialize with zksl_mint, admin, aggregator_pubkey, next_aggregator_pubkey, activation_seq=${ACTIVATION_SEQ:-1}, chain_id=${CHAIN_ID}"
+echo "[Seaflux][anchor] Reminder: run initialize with seaflux_mint, admin, aggregator_pubkey, next_aggregator_pubkey, activation_seq=${ACTIVATION_SEQ:-1}, chain_id=${CHAIN_ID}"

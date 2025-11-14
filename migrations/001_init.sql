@@ -1,4 +1,4 @@
--- Initial schema for zkSealevel per Complete_Architecture.md
+-- Initial schema for Seaflux per Complete_Architecture.md
 CREATE TABLE IF NOT EXISTS validators (
   pubkey TEXT PRIMARY KEY,
   status TEXT NOT NULL CHECK (status IN ('Active','Unlocked')),

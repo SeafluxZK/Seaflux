@@ -48,7 +48,7 @@ function main() {
   const nodeHash = blake3.hash(Buffer.from(canon, "utf8"));
   const nodeHashHex = Buffer.from(nodeHash).toString("hex");
 
-  const tmpDir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "zksl-"));
+  const tmpDir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "seaflux-"));
   const inPath = path.join(tmpDir, "artifact.json");
   const outPath = path.join(tmpDir, "proof.json");
   fs.writeFileSync(inPath, JSON.stringify(artifact));

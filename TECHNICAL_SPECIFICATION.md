@@ -1,12 +1,12 @@
-# zkSealevel Technical Specification
+# Seaflux Technical Specification
 
-This document serves as the authoritative technical specification for the zkSealevel zero-knowledge proof anchoring system on Solana. Every detail herein reflects the actual deployed implementation on Solana Devnet as of the current codebase state. This specification is deterministic, byte-precise, and complete.
+This document serves as the authoritative technical specification for the Seaflux zero-knowledge proof anchoring system on Solana. Every detail herein reflects the actual deployed implementation on Solana Devnet as of the current codebase state. This specification is deterministic, byte-precise, and complete.
 
 ---
 
 ## 1) System Overview
 
-zkSealevel is a production-grade zero-knowledge proof anchoring system for Solana that cryptographically verifies validator state transitions through STARK proofs and Ed25519-signed domain-separated messages. The system integrates on-chain program verification with off-chain proof generation, orchestration, and indexing to provide a complete end-to-end proof lifecycle.
+Seaflux is a production-grade zero-knowledge proof anchoring system for Solana that cryptographically verifies validator state transitions through STARK proofs and Ed25519-signed domain-separated messages. The system integrates on-chain program verification with off-chain proof generation, orchestration, and indexing to provide a complete end-to-end proof lifecycle.
 
 ### 1.1 Core Components
 
@@ -45,7 +45,7 @@ The client or proof-generator initiates the flow by creating an artifact with th
 
 1. Retrieve the current global sequence number `seq` from on-chain `AggregatorState.last_seq + 1`
 2. Build the 110-byte domain separation message:
-   - Prefix (14 bytes): ASCII `"zKSL/anchor/v1"`
+   - Prefix (14 bytes): ASCII `"SEAFLUX/anchor/v1"`
    - `chain_id` (8 bytes): u64 little-endian, value 103 for Devnet
    - `program_id` (32 bytes): raw program pubkey bytes of `BCx5eHewBbe6Ft2xXpDXTghuiy5WxM636xN5G45KCp5E`
    - `proof_hash` (32 bytes): raw bytes from step 2.1.3
@@ -131,8 +131,8 @@ The `anchor_proof` instruction executes the following validation sequence:
 
 **Instructions Implemented:**
 1. `initialize`: Initialize global config PDA with mint, admin, aggregator keys, activation sequence, and chain ID
-2. `register_validator`: Transfer 1 zkSL token (10^decimals base units) from validator to escrow, create ValidatorRecord
-3. `unlock_validator`: Return 1 zkSL token from escrow to validator, set status to Unlocked
+2. `register_validator`: Transfer 1 SEAFLUX token (10^decimals base units) from validator to escrow, create ValidatorRecord
+3. `unlock_validator`: Return 1 SEAFLUX token from escrow to validator, set status to Unlocked
 4. `update_config`: Admin-only update of aggregator keys, activation sequence, or paused flag
 5. `anchor_proof`: Main proof anchoring with full Ed25519 preflight validation, DS verification, and monotonicity checks
 6. `init_state`: Initialize AggregatorState and RangeState PDAs (separate from anchor_proof to avoid BPF stack overflow)
@@ -144,7 +144,7 @@ The `anchor_proof` instruction executes the following validation sequence:
 All account sizes include the 8-byte Anchor discriminator in on-chain allocation but SIZE constants reflect data-only sizes.
 
 1. `Config` (SIZE = 168 bytes data):
-   - `zksl_mint: Pubkey` (32 bytes)
+   - `seaflux_mint: Pubkey` (32 bytes)
    - `admin: Pubkey` (32 bytes)
    - `aggregator_pubkey: Pubkey` (32 bytes)
    - `next_aggregator_pubkey: Pubkey` (32 bytes)
@@ -153,7 +153,7 @@ All account sizes include the 8-byte Anchor discriminator in on-chain allocation
    - `paused: u8` (1 byte)
    - `bump: u8` (1 byte)
    - `reserved: [u8; 22]` (22 bytes)
-   - PDA seeds: `["zksl", "config"]`
+   - PDA seeds: `["seaflux", "config"]`
 
 2. `ValidatorRecord` (SIZE = 136 bytes data):
    - `validator_pubkey: Pubkey` (32 bytes)
@@ -162,18 +162,18 @@ All account sizes include the 8-byte Anchor discriminator in on-chain allocation
    - `status: u8` (1 byte, 0=Active, 1=Unlocked)
    - `num_accepts: u64` (8 bytes)
    - `reserved: [u8; 55]` (55 bytes)
-   - PDA seeds: `["zksl", "validator", validator_pubkey]`
+   - PDA seeds: `["seaflux", "validator", validator_pubkey]`
 
 3. `AggregatorState` (SIZE = 126 bytes data):
    - `aggregator_pubkey: Pubkey` (32 bytes, currently unused, reserved for future)
    - `last_seq: u64` (8 bytes)
    - `reserved: [u8; 86]` (86 bytes)
-   - PDA seeds: `["zksl", "aggregator"]`
+   - PDA seeds: `["seaflux", "aggregator"]`
 
 4. `RangeState` (SIZE = 128 bytes data):
    - `last_end_slot: u64` (8 bytes)
    - `reserved: [u8; 120]` (120 bytes)
-   - PDA seeds: `["zksl", "range"]`
+   - PDA seeds: `["seaflux", "range"]`
 
 5. `ProofRecord` (SIZE = 262 bytes data):
    - `artifact_id: [u8; 16]` (16 bytes)
@@ -191,10 +191,10 @@ All account sizes include the 8-byte Anchor discriminator in on-chain allocation
    - `commitment_level: u8` (1 byte, set to 0 on-chain, updated by db-sync)
    - `da_params: [u8; 12]` (12 bytes, reserved for future data availability parameters)
    - `reserved: [u8; 5]` (5 bytes)
-   - PDA seeds: `["zksl", "proof", proof_hash, seq.to_le_bytes()]`
+   - PDA seeds: `["seaflux", "proof", proof_hash, seq.to_le_bytes()]`
 
 **Constants:**
-- `DS_PREFIX: &[u8] = b"zKSL/anchor/v1"` (14 bytes)
+- `DS_PREFIX: &[u8] = b"SEAFLUX/anchor/v1"` (14 bytes)
 - `MAX_SLOTS_PER_ARTIFACT: u64 = 2048`
 - `MAX_CLOCK_SKEW_SECS: i64 = 120`
 - `COMPUTE_BUDGET_ID: Pubkey = ComputeBudget111111111111111111111111111111`
@@ -241,7 +241,7 @@ All account sizes include the 8-byte Anchor discriminator in on-chain allocation
 - `CHAIN_ID`: Chain identifier (default 103 for Devnet)
 - `AGGREGATOR_KEYPAIR_PATH`: Path to aggregator secret key JSON (default ./keys/aggregator.json)
 - `ARTIFACT_DIR`: Directory for storing canonical artifacts (default ./coordinator/data/artifacts)
-- `DATABASE_URL`: PostgreSQL connection string (default postgres://postgres:postgres@localhost:5432/zksl)
+- `DATABASE_URL`: PostgreSQL connection string (default postgres://postgres:postgres@localhost:5432/seaflux)
 
 **HTTP Endpoints:**
 
@@ -431,7 +431,7 @@ After derivation, the complete canonical artifact includes:
 ```
 Offset  Length  Field                     Encoding
 ------  ------  -------------------------  --------
-0       14      Prefix                     ASCII "zKSL/anchor/v1"
+0       14      Prefix                     ASCII "SEAFLUX/anchor/v1"
 14      8       chain_id                   u64 little-endian
 22      32      program_id                 Raw 32-byte pubkey
 54      32      proof_hash                 Raw 32-byte hash
@@ -448,7 +448,7 @@ ds_hash = Blake3(DS_110_bytes)  // 32 bytes
 ```
 
 **Invariants:**
-- Prefix must be exactly ASCII "zKSL/anchor/v1" (bytes: 0x7A, 0x4B, 0x53, 0x4C, 0x2F, 0x61, 0x6E, 0x63, 0x68, 0x6F, 0x72, 0x2F, 0x76, 0x31)
+- Prefix must be exactly ASCII "SEAFLUX/anchor/v1" (bytes: 0x7A, 0x4B, 0x53, 0x4C, 0x2F, 0x61, 0x6E, 0x63, 0x68, 0x6F, 0x72, 0x2F, 0x76, 0x31)
 - chain_id for Devnet: 103 (0x6700000000000000 in little-endian)
 - program_id: base58-decoded bytes of `BCx5eHewBbe6Ft2xXpDXTghuiy5WxM636xN5G45KCp5E`
 - All integer fields use little-endian byte order
@@ -535,28 +535,28 @@ All PDAs use the program ID `BCx5eHewBbe6Ft2xXpDXTghuiy5WxM636xN5G45KCp5E` as th
 **PDA Seed Specifications:**
 
 1. **Config PDA:**
-   - Seeds: `["zksl", "config"]`
-   - Derivation: `Pubkey::find_program_address(&[b"zksl", b"config"], program_id)`
+   - Seeds: `["seaflux", "config"]`
+   - Derivation: `Pubkey::find_program_address(&[b"seaflux", b"config"], program_id)`
 
 2. **Validator Record PDA:**
-   - Seeds: `["zksl", "validator", validator_pubkey]`
-   - Derivation: `Pubkey::find_program_address(&[b"zksl", b"validator", validator_pubkey.as_ref()], program_id)`
+   - Seeds: `["seaflux", "validator", validator_pubkey]`
+   - Derivation: `Pubkey::find_program_address(&[b"seaflux", b"validator", validator_pubkey.as_ref()], program_id)`
 
 3. **Escrow Authority PDA:**
-   - Seeds: `["zksl", "escrow", validator_pubkey]`
-   - Derivation: `Pubkey::find_program_address(&[b"zksl", b"escrow", validator_pubkey.as_ref()], program_id)`
+   - Seeds: `["seaflux", "escrow", validator_pubkey]`
+   - Derivation: `Pubkey::find_program_address(&[b"seaflux", b"escrow", validator_pubkey.as_ref()], program_id)`
 
 4. **Aggregator State PDA:**
-   - Seeds: `["zksl", "aggregator"]`
-   - Derivation: `Pubkey::find_program_address(&[b"zksl", b"aggregator"], program_id)`
+   - Seeds: `["seaflux", "aggregator"]`
+   - Derivation: `Pubkey::find_program_address(&[b"seaflux", b"aggregator"], program_id)`
 
 5. **Range State PDA:**
-   - Seeds: `["zksl", "range"]`
-   - Derivation: `Pubkey::find_program_address(&[b"zksl", b"range"], program_id)`
+   - Seeds: `["seaflux", "range"]`
+   - Derivation: `Pubkey::find_program_address(&[b"seaflux", b"range"], program_id)`
 
 6. **Proof Record PDA:**
-   - Seeds: `["zksl", "proof", proof_hash, seq_le_bytes]`
-   - Derivation: `Pubkey::find_program_address(&[b"zksl", b"proof", proof_hash_32_bytes, &seq.to_le_bytes()], program_id)`
+   - Seeds: `["seaflux", "proof", proof_hash, seq_le_bytes]`
+   - Derivation: `Pubkey::find_program_address(&[b"seaflux", b"proof", proof_hash_32_bytes, &seq.to_le_bytes()], program_id)`
    - CRITICAL: seq must be encoded as 8-byte little-endian u64
 
 **Account Allocation Sizes (including 8-byte discriminator):**
@@ -569,12 +569,12 @@ All PDAs use the program ID `BCx5eHewBbe6Ft2xXpDXTghuiy5WxM636xN5G45KCp5E` as th
 ### 4.6 Validator Lock Mechanics
 
 **Token Requirements:**
-- Token mint: Arbitrary SPL token mint address (stored in config.zksl_mint)
+- Token mint: Arbitrary SPL token mint address (stored in config.seaflux_mint)
 - Lock amount: Exactly 1 token in human terms = 10^decimals base units
 - Example: If mint has 9 decimals, lock amount = 1,000,000,000 base units
 
 **Escrow Mechanism:**
-1. Validator creates Associated Token Account (ATA) for zksl_mint
+1. Validator creates Associated Token Account (ATA) for seaflux_mint
 2. Validator funds ATA with >= 1 token
 3. Validator calls register_validator
 4. Program transfers exactly 10^decimals base units from validator ATA to escrow ATA
@@ -702,10 +702,10 @@ Target library: **Winterfell (Rust)** for a transparent STARK with Blake3 as the
    anchor deploy --provider.cluster devnet
    ```
 3. Initialize `Config` via an admin script:
-   - Create/mint `zKSL` SPL token (decimals = 9 recommended) on devnet.
+   - Create/mint `SEAFLUX` SPL token (decimals = 9 recommended) on devnet.
    - Choose admin keypair, aggregator & next_aggregator pubkeys.
-   - `initialize` with `{ zksl_mint, admin, aggregator_pubkey, next_aggregator_pubkey, activation_seq, chain_id }`.
-4. Fund a validator keypair on devnet; create ATA for zKSL; mint exactly 1 zKSL to validator; run `register_validator`.
+   - `initialize` with `{ seaflux_mint, admin, aggregator_pubkey, next_aggregator_pubkey, activation_seq, chain_id }`.
+4. Fund a validator keypair on devnet; create ATA for SEAFLUX; mint exactly 1 SEAFLUX to validator; run `register_validator`.
 5. Rotate aggregator key by calling `update_config` with new `next_aggregator_pubkey` and `activation_seq` (for testing).
 
 ---
@@ -1310,7 +1310,7 @@ Tests verify:
 
 ## 9) Acceptance Criteria (System Ready State)
 
-The zkSealevel system is considered operational and conformant when all of the following criteria are met:
+The Seaflux system is considered operational and conformant when all of the following criteria are met:
 
 1. **On-Chain Deployment:**
    - Program deployed to Devnet at BCx5eHewBbe6Ft2xXpDXTghuiy5WxM636xN5G45KCp5E
@@ -1400,7 +1400,7 @@ To align with an under-promise and over-deliver ethic, this plan intentionally a
 ### 14.1 DS (Domain Separation) — 110 bytes
 ```
 Offset  Size  Field
-0      14     "zKSL/anchor/v1"
+0      14     "SEAFLUX/anchor/v1"
 14     8      chain_id (u64 LE)
 22     32     program_id (raw 32 bytes)
 54     32     proof_hash (raw 32 bytes)
@@ -1427,11 +1427,11 @@ Offset  Size  Field
 ```
 
 ### 14.3 PDA Seeds & Sizes
-- Config: `[b"zksl", b"config"]`, `Config::SIZE = 168`
-- AggregatorState: `[b"zksl", b"aggregator"]`, size = `32 + 8 + 86`
-- RangeState: `[b"zksl", b"range"]`, size = `8 + 120`
-- ProofRecord: `[b"zksl", b"proof", proof_hash, seq_le]`, size = 262
-- ValidatorRecord: `[b"zksl", b"validator", validator_pubkey]`, size = 136
+- Config: `[b"seaflux", b"config"]`, `Config::SIZE = 168`
+- AggregatorState: `[b"seaflux", b"aggregator"]`, size = `32 + 8 + 86`
+- RangeState: `[b"seaflux", b"range"]`, size = `8 + 120`
+- ProofRecord: `[b"seaflux", b"proof", proof_hash, seq_le]`, size = 262
+- ValidatorRecord: `[b"seaflux", b"validator", validator_pubkey]`, size = 136
 
 ### 14.4 Ed25519 (Single-Signature) Offsets
 - `num = 1`
@@ -1548,11 +1548,11 @@ This plan is byte-precise and aligned with the Whitepaper and current code. It a
 ## 20) PDA Derivation Examples (Worked)
 
 - Given `PROGRAM_ID = Val1dAt0rLock1111111111111111111111111111111` (devnet actual may differ):
-  - `configPda = findProgramAddress(["zksl","config"])`
-  - `aggregatorStatePda = findProgramAddress(["zksl","aggregator"])`
-  - `rangeStatePda = findProgramAddress(["zksl","range"])`
-  - `proofRecordPda = findProgramAddress(["zksl","proof", proof_hash32, seq_le8])`
-  - `validatorRecordPda = findProgramAddress(["zksl","validator", submitted_by_pubkey])`
+  - `configPda = findProgramAddress(["seaflux","config"])`
+  - `aggregatorStatePda = findProgramAddress(["seaflux","aggregator"])`
+  - `rangeStatePda = findProgramAddress(["seaflux","range"])`
+  - `proofRecordPda = findProgramAddress(["seaflux","proof", proof_hash32, seq_le8])`
+  - `validatorRecordPda = findProgramAddress(["seaflux","validator", submitted_by_pubkey])`
 - Validate via `solana-keygen grind --starts-with` (optional) or programmatic check.
 
 ---
@@ -1621,7 +1621,7 @@ This plan is byte-precise and aligned with the Whitepaper and current code. It a
 
 1) Provision devnet accounts and SPL mint; record public keys.
 2) Deploy `zk_lock`; run `initialize` with chain_id=103.
-3) Register one validator with exactly 1 zKSL locked.
+3) Register one validator with exactly 1 SEAFLUX locked.
 4) Start coordinator and db-sync.
 5) Create artifact via `POST /artifact` (or `POST /prove`).
 6) Anchor via `POST /anchor`; capture txid.
@@ -1665,7 +1665,7 @@ The `init_state` instruction was added as a separate initialization step because
 The order of arguments in the Rust function signature is critical because Anchor's `#[instruction]` attribute uses these arguments for PDA seed derivation. The order was specifically set to `artifact_id, proof_hash, seq, ...` to ensure the `proof_record` PDA seeds match the expected derivation pattern. Changing this order breaks PDA resolution and causes `ConstraintSeeds` errors.
 
 **110-Byte Domain Separation:**
-The DS message is exactly 110 bytes to provide sufficient cryptographic binding while remaining compact. The prefix "zKSL/anchor/v1" provides protocol versioning, chain_id prevents cross-chain replay, program_id binds to specific deployment, and proof_hash + slot range + seq provide complete proof context. This design was validated against similar patterns in other Solana programs.
+The DS message is exactly 110 bytes to provide sufficient cryptographic binding while remaining compact. The prefix "SEAFLUX/anchor/v1" provides protocol versioning, chain_id prevents cross-chain replay, program_id binds to specific deployment, and proof_hash + slot range + seq provide complete proof context. This design was validated against similar patterns in other Solana programs.
 
 **Commitment Level Tracking:**
 The `commitment_level` field in `ProofRecord` is set to 0 on-chain and updated by the db-sync because commitment levels are a client-side concept, not an on-chain property. The db-sync reconciles commitment by querying signature statuses and progressively upgrading from processed → confirmed → finalized.
@@ -1782,7 +1782,7 @@ This specification adheres to the following engineering principles to ensure rep
 
 ## 12) Conclusion
 
-This Technical Specification serves as the authoritative reference for the zkSealevel zero-knowledge proof anchoring system deployed on Solana Devnet. Every protocol rule, byte layout, encoding scheme, and operational procedure documented herein reflects the actual implemented codebase as of the latest deployment at program ID BCx5eHewBbe6Ft2xXpDXTghuiy5WxM636xN5G45KCp5E.
+This Technical Specification serves as the authoritative reference for the Seaflux zero-knowledge proof anchoring system deployed on Solana Devnet. Every protocol rule, byte layout, encoding scheme, and operational procedure documented herein reflects the actual implemented codebase as of the latest deployment at program ID BCx5eHewBbe6Ft2xXpDXTghuiy5WxM636xN5G45KCp5E.
 
 The system is production-grade in its current form, with:
 - Byte-precise protocol contracts validated through known-answer tests

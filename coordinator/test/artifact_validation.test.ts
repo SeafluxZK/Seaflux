@@ -7,7 +7,7 @@ import * as path from "node:path";
 describe("/artifact validation and idempotency", () => {
   let app: any;
   beforeAll(async () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "zksl-artifacts-"));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "seaflux-artifacts-"));
     process.env.ARTIFACT_DIR = tmp;
     const mod = await import("../src/server.js");
     app = (mod as any).app as any;

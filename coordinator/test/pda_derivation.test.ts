@@ -6,21 +6,21 @@ describe("PDA derivations (basic)", () => {
   it("config PDA derives", async () => {
     const web3 = await import("@solana/web3.js");
     const pid = new web3.PublicKey(PROGRAM_ID);
-    const [pda] = web3.PublicKey.findProgramAddressSync([Buffer.from("zksl"), Buffer.from("config")], pid);
+    const [pda] = web3.PublicKey.findProgramAddressSync([Buffer.from("seaflux"), Buffer.from("config")], pid);
     expect(pda).toBeInstanceOf(web3.PublicKey);
   });
 
   it("aggregator PDA derives", async () => {
     const web3 = await import("@solana/web3.js");
     const pid = new web3.PublicKey(PROGRAM_ID);
-    const [pda] = web3.PublicKey.findProgramAddressSync([Buffer.from("zksl"), Buffer.from("aggregator")], pid);
+    const [pda] = web3.PublicKey.findProgramAddressSync([Buffer.from("seaflux"), Buffer.from("aggregator")], pid);
     expect(pda).toBeInstanceOf(web3.PublicKey);
   });
 
   it("range PDA derives", async () => {
     const web3 = await import("@solana/web3.js");
     const pid = new web3.PublicKey(PROGRAM_ID);
-    const [pda] = web3.PublicKey.findProgramAddressSync([Buffer.from("zksl"), Buffer.from("range")], pid);
+    const [pda] = web3.PublicKey.findProgramAddressSync([Buffer.from("seaflux"), Buffer.from("range")], pid);
     expect(pda).toBeInstanceOf(web3.PublicKey);
   });
 
@@ -31,7 +31,7 @@ describe("PDA derivations (basic)", () => {
       const pid = new web3.PublicKey(PROGRAM_ID);
       const proofHash32 = Buffer.alloc(32, i + 1);
       const seqLe = Buffer.alloc(8); seqLe.writeBigUInt64LE(BigInt(i + 1));
-      const [pda] = web3.PublicKey.findProgramAddressSync([Buffer.from("zksl"), Buffer.from("proof"), proofHash32, seqLe], pid);
+      const [pda] = web3.PublicKey.findProgramAddressSync([Buffer.from("seaflux"), Buffer.from("proof"), proofHash32, seqLe], pid);
       expect(pda).toBeInstanceOf(web3.PublicKey);
     });
   });

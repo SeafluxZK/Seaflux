@@ -1,4 +1,4 @@
-# zkSealevel Devnet Runbook
+# Seaflux Devnet Runbook
 
 **Complete Developer Guide for Testing on Solana Devnet**
 
@@ -30,7 +30,7 @@
 
 ## Overview
 
-This runbook provides a complete guide for deploying and testing the zkSealevel system on Solana Devnet. The system consists of:
+This runbook provides a complete guide for deploying and testing the Seaflux system on Solana Devnet. The system consists of:
 
 - **Anchor Program** (`zk_lock`): On-chain proof anchoring and validator registry
 - **coordinator Service**: Artifact validation, DS building, and transaction submission
@@ -96,8 +96,8 @@ For experienced developers who want to get up and running quickly:
 
 ```bash
 # 1. Clone and install dependencies
-git clone https://github.com/zkSLLabs/zkSealevel_Division_I.git
-cd zkSealevel_Division_I
+git clone https://github.com/SeafluxLabs/Seaflux_Division_I.git
+cd Seaflux_Division_I
 npm install
 
 # 2. Configure Solana CLI for Devnet
@@ -112,7 +112,7 @@ npm run devnet:runbook
 # 5. Initialize config (replace with your mint address)
 npx tsx client/src/main.ts init-config \
   --keypair ~/.config/solana/id.json \
-  --mint <YOUR_ZKSL_MINT_ADDRESS> \
+  --mint <YOUR_SEAFLUX_MINT_ADDRESS> \
   --agg-key ./keys/aggregator.json \
   --chain-id 103
 
@@ -138,8 +138,8 @@ npx tsx scripts/e2e_localnet.ts
 #### Clone the Repository
 
 ```bash
-git clone https://github.com/zkSLLabs/zkSealevel_Division_I.git
-cd zkSealevel_Division_I
+git clone https://github.com/SeafluxLabs/Seaflux_Division_I.git
+cd Seaflux_Division_I
 ```
 
 #### Install Dependencies
@@ -307,7 +307,7 @@ AGGREGATOR_KEYPAIR_PATH=./keys/aggregator.json
 FEE_PAYER_KEYPAIR_PATH=~/.config/solana/id.json
 ARTIFACT_DIR=./coordinator/data/artifacts
 
-DATABASE_URL=postgres://postgres:postgres@localhost:5432/zksl
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/seaflux
 PORT=8080
 
 TZ=UTC
@@ -325,7 +325,7 @@ Before the system can anchor proofs, you must initialize the on-chain configurat
 
 #### Requirements
 
-1. A **ZKSL token mint address** (create one if you don't have it)
+1. A **SEAFLUX token mint address** (create one if you don't have it)
 2. Your **payer keypair** (with SOL balance for rent + gas)
 3. The **aggregator key** generated in step 2
 
@@ -348,14 +348,14 @@ Save this mint address - you'll need it for the next step.
 ```bash
 npx tsx client/src/main.ts init-config \
   --keypair ~/.config/solana/id.json \
-  --mint <YOUR_ZKSL_MINT_ADDRESS> \
+  --mint <YOUR_SEAFLUX_MINT_ADDRESS> \
   --agg-key ./keys/aggregator.json \
   --chain-id 103
 ```
 
 **Parameters:**
 - `--keypair`: Path to your Solana keypair (pays for initialization)
-- `--mint`: Address of the ZKSL token mint
+- `--mint`: Address of the SEAFLUX token mint
 - `--agg-key`: Path to the aggregator key (its public key will be set as the authorized aggregator)
 - `--chain-id`: Chain ID for this deployment (103 = Devnet, per protocol spec)
 
@@ -381,17 +381,17 @@ https://explorer.solana.com/address/<CONFIG_PDA_ADDRESS>?cluster=devnet
 ### 5. Register Validator
 
 Validators must register before they can have proofs anchored on their behalf. Registration requires:
-- ZKSL tokens (amount locked in escrow as determined by the program)
+- SEAFLUX tokens (amount locked in escrow as determined by the program)
 - Registration fee (paid in SOL)
 
 #### Mint ZKSL Tokens to Your Wallet
 
 ```bash
 # Create associated token account (if needed)
-spl-token create-account <YOUR_ZKSL_MINT_ADDRESS>
+spl-token create-account <YOUR_SEAFLUX_MINT_ADDRESS>
 
 # Mint tokens to yourself (requires mint authority)
-spl-token mint <YOUR_ZKSL_MINT_ADDRESS> 10 <YOUR_WALLET_ADDRESS>
+spl-token mint <YOUR_SEAFLUX_MINT_ADDRESS> 10 <YOUR_WALLET_ADDRESS>
 ```
 
 #### Register as Validator
@@ -399,7 +399,7 @@ spl-token mint <YOUR_ZKSL_MINT_ADDRESS> 10 <YOUR_WALLET_ADDRESS>
 ```bash
 npx tsx client/src/main.ts register \
   --keypair ~/.config/solana/id.json \
-  --mint <YOUR_ZKSL_MINT_ADDRESS>
+  --mint <YOUR_SEAFLUX_MINT_ADDRESS>
 ```
 
 **Expected Output:**
@@ -453,9 +453,9 @@ Download and install from: https://www.postgresql.org/download/windows/
 sudo -u postgres psql
 
 # In psql shell:
-CREATE DATABASE zksl;
+CREATE DATABASE seaflux;
 CREATE USER postgres WITH PASSWORD 'postgres';
-GRANT ALL PRIVILEGES ON DATABASE zksl TO postgres;
+GRANT ALL PRIVILEGES ON DATABASE seaflux TO postgres;
 \q
 ```
 
@@ -463,7 +463,7 @@ GRANT ALL PRIVILEGES ON DATABASE zksl TO postgres;
 
 ```bash
 # Make sure DATABASE_URL is set in .env
-export DATABASE_URL="postgres://postgres:postgres@localhost:5432/zksl"
+export DATABASE_URL="postgres://postgres:postgres@localhost:5432/seaflux"
 
 # Run migrations
 bash scripts/db_migrate.sh
@@ -471,12 +471,12 @@ bash scripts/db_migrate.sh
 
 **Expected Output:**
 ```
-[zkSL][db] Applying migrations to postgres://postgres:postgres@localhost:5432/zksl
+[Seaflux][db] Applying migrations to postgres://postgres:postgres@localhost:5432/seaflux
 CREATE TABLE
 CREATE TABLE
 CREATE TABLE
 CREATE TABLE
-[zkSL][db] Migrations applied successfully
+[Seaflux][db] Migrations applied successfully
 ```
 
 #### Verify Database Schema
@@ -671,7 +671,7 @@ curl http://localhost:8080/validator/<VALIDATOR_PUBKEY>
   "validator": {
     "pubkey": "H6A...",
     "registered_at": "2024-11-07T12:00:00Z",
-    "zksl_locked": "1000000000",
+    "seaflux_locked": "1000000000",
     "is_active": true
   }
 }
@@ -790,7 +790,7 @@ Query validator registration status.
   "validator": {
     "pubkey": "<base58>",
     "registered_at": "<timestamp>",
-    "zksl_locked": "1000000000",
+    "seaflux_locked": "1000000000",
     "is_active": true
   }
 }
@@ -823,7 +823,7 @@ scripts/db_migrate.sh: line 5: DATABASE_URL: DATABASE_URL must be set
 
 **Solution:**
 ```bash
-export DATABASE_URL="postgres://postgres:postgres@localhost:5432/zksl"
+export DATABASE_URL="postgres://postgres:postgres@localhost:5432/seaflux"
 ```
 
 Or add to `.env` file.
@@ -1067,7 +1067,7 @@ solana-keygen new --outfile ./keys/sol_agg.json
 
 ### Support
 
-- GitHub Issues: https://github.com/zkSLLabs/zkSealevel_Division_I/issues
+- GitHub Issues: https://github.com/SeafluxLabs/Seaflux_Division_I/issues
 - Solana Discord: https://discord.gg/solana
 
 ---
@@ -1095,11 +1095,11 @@ solana-keygen new --outfile ./keys/sol_agg.json
 All PDAs use the program ID as the base with specific seeds:
 
 ```
-Config PDA:          ["zksl", "config"]
-Aggregator PDA:      ["zksl", "aggregator"]
-Range State PDA:     ["zksl", "range"]
-Proof Record PDA:    ["zksl", "proof", <proof_hash:32>, <seq:8>]
-Validator PDA:       ["zksl", "validator", <validator_pubkey:32>]
+Config PDA:          ["seaflux", "config"]
+Aggregator PDA:      ["seaflux", "aggregator"]
+Range State PDA:     ["seaflux", "range"]
+Proof Record PDA:    ["seaflux", "proof", <proof_hash:32>, <seq:8>]
+Validator PDA:       ["seaflux", "validator", <validator_pubkey:32>]
 ```
 
 ### Network Endpoints
@@ -1120,4 +1120,4 @@ Validator PDA:       ["zksl", "validator", <validator_pubkey:32>]
 ---
 
 **Version:** 0.1.0  
-**Maintained by:** zkSL Labs
+**Maintained by:** Seaflux Labs

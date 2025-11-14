@@ -9,7 +9,7 @@
 
 <div align="center">
 
-# zkSealevel
+# Seaflux
 
 **Zero-Knowledge Proof System for Solana Validator State Verification**
 
@@ -18,7 +18,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.4+-blue?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Anchor](https://img.shields.io/badge/Anchor-0.30.1-blueviolet)](https://www.anchor-lang.com)
 [![License](https://img.shields.io/badge/License-Proprietary-red)](LICENSE)
-[![CI Status](https://img.shields.io/badge/CI-Passing-success)](https://github.com/zkSLLabs/zkSealevel_Division_I/actions)
+[![CI Status](https://img.shields.io/badge/CI-Passing-success)](https://github.com/SeafluxLabs/Seaflux_Division_I/actions)
 
 [Documentation](#table-of-contents) • [Architecture](#architecture) • [Deployment](#deployment-guide) • [API Reference](#api-reference)
 
@@ -43,7 +43,7 @@
 
 ## Overview
 
-zkSealevel is a production-grade zero-knowledge proof anchoring system for Solana, designed to cryptographically verify validator state transitions using STARK proofs and Ed25519-signed domain-separated messages. The system integrates on-chain program verification with off-chain proof generation, orchestration, and indexing to provide a complete end-to-end proof lifecycle.
+Seaflux is a production-grade zero-knowledge proof anchoring system for Solana, designed to cryptographically verify validator state transitions using STARK proofs and Ed25519-signed domain-separated messages. The system integrates on-chain program verification with off-chain proof generation, orchestration, and indexing to provide a complete end-to-end proof lifecycle.
 
 ### Core Capabilities
 
@@ -66,11 +66,11 @@ zkSealevel is a production-grade zero-knowledge proof anchoring system for Solan
 
 ## Architecture
 
-The zkSealevel system comprises four primary components operating in concert:
+The Seaflux system comprises four primary components operating in concert:
 
 ```
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║                            zkSealevel Architecture                           ║
+║                            Seaflux Architecture                           ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 
     ┌─────────────────────────────────────────────────────────────────┐
@@ -127,11 +127,11 @@ The zkSealevel system comprises four primary components operating in concert:
     ║                                                               ║
     ║  ┌──────────────────────────────────────────────────────┐    ║
     ║  │ PDAs (Program Derived Addresses):                    │    ║
-    ║  │  • Config            [zksl, config]                  │    ║
-    ║  │  • AggregatorState   [zksl, aggregator]              │    ║
-    ║  │  • RangeState        [zksl, range]                   │    ║
-    ║  │  • ProofRecord       [zksl, proof, hash, seq]        │    ║
-    ║  │  • ValidatorRecord   [zksl, validator, pubkey]       │    ║
+  ║  │  • Config            [seaflux, config]                  │    ║
+  ║  │  • AggregatorState   [seaflux, aggregator]              │    ║
+  ║  │  • RangeState        [seaflux, range]                   │    ║
+  ║  │  • ProofRecord       [seaflux, proof, hash, seq]        │    ║
+  ║  │  • ValidatorRecord   [seaflux, validator, pubkey]       │    ║
     ║  └──────────────────────────────────────────────────────┘    ║
     ╚═══════════════════════════════════════════════════════════════╝
 ```
@@ -156,7 +156,7 @@ The zkSealevel system comprises four primary components operating in concert:
 ├─────────┬────────┬────────┬──────────────────────────────────────┤
 │ Offset  │ Length │  Type  │           Description                │
 ├─────────┼────────┼────────┼──────────────────────────────────────┤
-│    0    │   14   │ ASCII  │ Prefix: "zKSL/anchor/v1"             │
+│    0    │   14   │ ASCII  │ Prefix: "SEAFLUX/anchor/v1"             │
 │   14    │    8   │ u64 LE │ Chain ID (103 = Devnet)              │
 │   22    │   32   │ Pubkey │ Program ID                           │
 │   54    │   32   │ Blake3 │ Proof Hash                           │
@@ -173,7 +173,7 @@ The DS message is exactly **110 bytes**, constructed as follows:
 
 | Field           | Offset | Length | Type      | Description                          |
 |----------------|--------|--------|-----------|--------------------------------------|
-| Prefix         | 0      | 14     | ASCII     | `"zKSL/anchor/v1"`                   |
+| Prefix         | 0      | 14     | ASCII     | `"SEAFLUX/anchor/v1"`                   |
 | Chain ID       | 14     | 8      | u64 LE    | Solana chain identifier (103=devnet) |
 | Program ID     | 22     | 32     | Pubkey    | validator_lock program address       |
 | Proof Hash     | 54     | 32     | Blake3    | Hash of canonical artifact JSON      |
@@ -262,11 +262,11 @@ Artifacts are deterministically canonicalized using JSON Canonicalization Scheme
 
 | Account Type      | Seeds                                  | Size (bytes) |
 |-------------------|----------------------------------------|--------------|
-| Config            | `[b"zksl", b"config"]`                 | 168          |
-| AggregatorState   | `[b"zksl", b"aggregator"]`             | 126          |
-| RangeState        | `[b"zksl", b"range"]`                  | 128          |
-| ProofRecord       | `[b"zksl", b"proof", proof_hash, seq]` | 262          |
-| ValidatorRecord   | `[b"zksl", b"validator", pubkey]`      | 136          |
+| Config            | `[b"seaflux", b"config"]`                 | 168          |
+| AggregatorState   | `[b"seaflux", b"aggregator"]`             | 126          |
+| RangeState        | `[b"seaflux", b"range"]`                  | 128          |
+| ProofRecord       | `[b"seaflux", b"proof", proof_hash, seq]` | 262          |
+| ValidatorRecord   | `[b"seaflux", b"validator", pubkey]`      | 136          |
 
 ---
 
@@ -292,7 +292,7 @@ Artifacts are deterministically canonicalized using JSON Canonicalization Scheme
 
 **Invocation**:
 ```bash
-cargo run -p zksl-proof-generator -- \
+cargo run -p seaflux-proof-generator -- \
   --input artifact.json \
   --out signed_artifact.json \
   --agg-key keys/aggregator.json \
@@ -334,7 +334,7 @@ PROGRAM_ID_VALIDATOR_LOCK=BCx5eHewBbe6Ft2xXpDXTghuiy5WxM636xN5G45KCp5E
 CHAIN_ID=103
 AGGREGATOR_KEYPAIR_PATH=./keys/aggregator.json
 ARTIFACT_DIR=./coordinator/data/artifacts
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/zksl
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/seaflux
 ```
 
 ### 3. Indexer Service (TypeScript/Node.js)
@@ -356,7 +356,7 @@ DATABASE_URL=postgresql://postgres:postgres@localhost:5432/zksl
 
 **Configuration**:
 ```bash
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/zksl
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/seaflux
 RPC_URL=https://api.devnet.solana.com
 PROGRAM_ID_VALIDATOR_LOCK=BCx5eHewBbe6Ft2xXpDXTghuiy5WxM636xN5G45KCp5E
 MIN_FINALITY_COMMITMENT=finalized
@@ -500,8 +500,8 @@ npx tsx client/src/main.ts prove \
 
 1. **Clone Repository**
    ```bash
-   git clone https://github.com/zkSLLabs/zkSealevel_Division_I.git
-   cd zkSealevel_Division_I
+   git clone https://github.com/SeafluxLabs/Seaflux_Division_I.git
+   cd Seaflux_Division_I
    ```
 
 2. **Install Dependencies**
@@ -555,7 +555,7 @@ ARTIFACT_DIR=./coordinator/data/artifacts
 AGGREGATOR_KEYPAIR_PATH=./keys/aggregator.json
 
 # Database Configuration
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/zksl
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/seaflux
 ```
 
 #### Step 3: Generate Aggregator Key
@@ -577,14 +577,14 @@ Output format (`keys/aggregator.json`):
 ```bash
 npx tsx client/src/main.ts init-config \
   --keypair ~/.config/solana/id.json \
-  --mint <YOUR_ZKSL_MINT_PUBKEY> \
+  --mint <YOUR_SEAFLUX_MINT_PUBKEY> \
   --agg-key keys/aggregator.json \
   --chain-id 103
 ```
 
 **Requirements**:
 - Payer must have sufficient SOL for rent
-- `<YOUR_ZKSL_MINT_PUBKEY>` must be a valid SPL token mint
+- `<YOUR_SEAFLUX_MINT_PUBKEY>` must be a valid SPL token mint
 - Config can only be initialized once
 
 #### Step 5: Apply Database Migrations
@@ -592,10 +592,10 @@ npx tsx client/src/main.ts init-config \
 ```bash
 # Start PostgreSQL (if not running)
 docker run -d \
-  --name zksl-postgres \
+  --name seaflux-postgres \
   -e POSTGRES_USER=postgres \
   -e POSTGRES_PASSWORD=postgres \
-  -e POSTGRES_DB=zksl \
+  -e POSTGRES_DB=seaflux \
   -p 5432:5432 \
   postgres:15
 
@@ -630,7 +630,7 @@ node indexer/dist/index.js
 ```bash
 npx tsx client/src/main.ts register \
   --keypair validator.json \
-  --mint <YOUR_ZKSL_MINT_PUBKEY>
+  --mint <YOUR_SEAFLUX_MINT_PUBKEY>
 ```
 
 **Requirements**:
@@ -1119,7 +1119,7 @@ E2E script performs:
 
 ```
 ╔══════════════════════════════════════════════════════════════════╗
-║              zkSealevel Test Validation Status                   ║
+║              Seaflux Test Validation Status                   ║
 ╠══════════════════════════════════════════════════════════════════╣
 ║                                                                  ║
 ║  Test Coverage:                                                  ║
@@ -1151,7 +1151,7 @@ E2E script performs:
 ║  • All errors via Result<T,E>                                    ║
 ║  • Account sizes verified: Config=168, ValidatorRecord=136,      ║
 ║    AggregatorState=126, RangeState=128, ProofRecord=262          ║
-║  • DS prefix verified: "zKSL/anchor/v1" (14 bytes)               ║
+║  • DS prefix verified: "SEAFLUX/anchor/v1" (14 bytes)               ║
 ║  • DS total length verified: 110 bytes                           ║
 ║                                                                  ║
 ║  Deployment Status:                                              ║
@@ -1169,7 +1169,7 @@ E2E script performs:
 
 **Validation Highlights**:
 
-The zkSealevel test suite provides comprehensive validation of the protocol implementation:
+The Seaflux test suite provides comprehensive validation of the protocol implementation:
 
 - **Account Size Verification**: Byte-precise validation of all on-chain account layouts matching specification exactly
   - Config: 168 bytes (32+32+32+32+8+8+1+1+22)
@@ -1179,7 +1179,7 @@ The zkSealevel test suite provides comprehensive validation of the protocol impl
   - ProofRecord: 262 bytes (16+8+8+32+4+32+32+32+32+8+8+32+1+12+5)
 
 - **Protocol Constants**: All constants verified against specification
-  - DS_PREFIX: "zKSL/anchor/v1" (14 bytes)
+  - DS_PREFIX: "SEAFLUX/anchor/v1" (14 bytes)
   - MAX_SLOTS_PER_ARTIFACT: 2048
   - MAX_CLOCK_SKEW_SECS: 120
 
@@ -1215,7 +1215,7 @@ For detailed protocol specifications, refer to:
 
 ## Contributing
 
-This is a research project developed by zKSL Labs (zkSealevel Research Team). For inquiries or collaboration proposals, please contact the development team.
+This is a research project developed by Seaflux Labs (Seaflux Research Team). For inquiries or collaboration proposals, please contact the development team.
 
 ### Code Standards
 
@@ -1237,10 +1237,10 @@ This is a research project developed by zKSL Labs (zkSealevel Research Team). Fo
 
 ## License
 
-Copyright zKSL Labs (zkSealevel Research Team). All rights reserved.
+Copyright Seaflux Labs (Seaflux Research Team). All rights reserved.
 
 ---
 
-**Developed by Ghost Architects via zKSL Labs**
+**Developed by Ghost Architects via Seaflux Labs**
 
-*zkSealevel Research Team*
+*Seaflux Research Team*

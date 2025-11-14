@@ -32,7 +32,7 @@ describe("canonicalization and DS invariants (additional)", () => {
     expect(ds.byteLength).toBe(110);
     // prefix bytes
     const prefix = Buffer.from(ds.subarray(0, 14)).toString("utf8");
-    expect(prefix).toBe("zKSL/anchor/v1");
+    expect(prefix).toBe("SEAFLUX/anchor/v1");
     // little-endian chain id at offset 14..22
     const cid = Buffer.from(ds.subarray(14, 22));
     expect(cid.equals(Buffer.from([

@@ -15,7 +15,7 @@ export function buildDS(params: {
     return b;
   };
   const ds = Buffer.concat([
-    Buffer.from("zKSL/anchor/v1", "utf8"),
+    Buffer.from("SEAFLUX/anchor/v1", "utf8"),
     enc64(params.chainId),
     Buffer.from(params.programId),
     Buffer.from(params.proofHash),

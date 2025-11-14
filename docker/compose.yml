@@ -19,7 +19,7 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: zksl
+      POSTGRES_DB: seaflux
     ports:
       - "5432:5432"
     volumes:
@@ -40,7 +40,7 @@ services:
       - WS_URL=ws://solana:8900
       - PROGRAM_ID_VALIDATOR_LOCK=${PROGRAM_ID_VALIDATOR_LOCK}
       - CHAIN_ID=${CHAIN_ID}
-      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/zksl
+      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/seaflux
     ports:
       - "8080:8080"
     depends_on:
@@ -72,7 +72,7 @@ services:
       - WS_URL=ws://solana:8900
       - PROGRAM_ID_VALIDATOR_LOCK=${PROGRAM_ID_VALIDATOR_LOCK}
       - CHAIN_ID=${CHAIN_ID}
-      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/zksl
+      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/seaflux
     depends_on:
       - solana
       - postgres

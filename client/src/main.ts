@@ -21,8 +21,8 @@ function sha256_8(s: string): Buffer {
 async function main() {
   const program = new Command();
   program
-    .name("zksl")
-    .description("zkSealevel CLI")
+    .name("seaflux")
+    .description("Seaflux CLI")
     .version("0.1.0");
 
   // Prove via orchestrator (/prove): minimal inputs
@@ -101,33 +101,33 @@ async function main() {
       if (!programIdStr) throw new Error("PROGRAM_ID_VALIDATOR_LOCK is required");
       const conn = new web3.Connection(process.env.RPC_URL || "http://localhost:8899", { commitment: process.env.MIN_FINALITY_COMMITMENT || "finalized" });
       const programId = new web3.PublicKey(programIdStr);
-      const zkslMint = new web3.PublicKey(opts.mint);
+      const seafluxMint = new web3.PublicKey(opts.mint);
       // Detect token program (Token or Token-2022) from mint owner
-      const mintAcc = await conn.getAccountInfo(zkslMint);
+      const mintAcc = await conn.getAccountInfo(seafluxMint);
       if (!mintAcc) throw new Error("Mint account not found");
       const tokenProgramId = new web3.PublicKey(mintAcc.owner);
       const payer = await readKeypair(opts.keypair);
 
-      const [configPda] = await web3.PublicKey.findProgramAddress([Buffer.from("zksl"), Buffer.from("config")], programId);
-      const [validatorRecordPda] = await web3.PublicKey.findProgramAddress([Buffer.from("zksl"), Buffer.from("validator"), payer.publicKey.toBytes()], programId);
-      const [escrowAuthorityPda] = await web3.PublicKey.findProgramAddress([Buffer.from("zksl"), Buffer.from("escrow"), payer.publicKey.toBytes()], programId);
+      const [configPda] = await web3.PublicKey.findProgramAddress([Buffer.from("seaflux"), Buffer.from("config")], programId);
+      const [validatorRecordPda] = await web3.PublicKey.findProgramAddress([Buffer.from("seaflux"), Buffer.from("validator"), payer.publicKey.toBytes()], programId);
+      const [escrowAuthorityPda] = await web3.PublicKey.findProgramAddress([Buffer.from("seaflux"), Buffer.from("escrow"), payer.publicKey.toBytes()], programId);
       const ASSOCIATED_TOKEN_PROGRAM_ID = new web3.PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
       const [validatorAta] = await web3.PublicKey.findProgramAddress([
         payer.publicKey.toBytes(),
         tokenProgramId.toBytes(),
-        zkslMint.toBytes(),
+        seafluxMint.toBytes(),
       ], ASSOCIATED_TOKEN_PROGRAM_ID);
       const [escrowAta] = await web3.PublicKey.findProgramAddress([
         escrowAuthorityPda.toBytes(),
         tokenProgramId.toBytes(),
-        zkslMint.toBytes(),
+        seafluxMint.toBytes(),
       ], ASSOCIATED_TOKEN_PROGRAM_ID);
 
       const discriminator = sha256_8("global:register_validator");
       const data = discriminator; // no args
       const keys = [
         { pubkey: payer.publicKey, isSigner: true, isWritable: true },
-        { pubkey: zkslMint, isSigner: false, isWritable: false },
+        { pubkey: seafluxMint, isSigner: false, isWritable: false },
         { pubkey: configPda, isSigner: false, isWritable: true },
         { pubkey: validatorRecordPda, isSigner: false, isWritable: true },
         { pubkey: escrowAuthorityPda, isSigner: false, isWritable: false },
@@ -164,7 +164,7 @@ async function main() {
       if (!programIdStr) throw new Error("PROGRAM_ID_VALIDATOR_LOCK is required");
       const conn = new web3.Connection(process.env.RPC_URL || "http://localhost:8899", { commitment: process.env.MIN_FINALITY_COMMITMENT || "finalized" });
       const programId = new web3.PublicKey(programIdStr);
-      const zkslMint = new web3.PublicKey(opts.mint);
+      const seafluxMint = new web3.PublicKey(opts.mint);
       const payer = await readKeypair(opts.keypair);
 
       // Read aggregator secret (Solana keypair array or hex) and derive pubkey
@@ -185,7 +185,7 @@ async function main() {
         throw new Error("Invalid aggregator key format");
       }
 
-      const [configPda] = await web3.PublicKey.findProgramAddress([Buffer.from("zksl"), Buffer.from("config")], programId);
+      const [configPda] = await web3.PublicKey.findProgramAddress([Buffer.from("seaflux"), Buffer.from("config")], programId);
 
       // encode initialize(InitializeArgs)
       const disc = sha256_8("global:initialize");
@@ -202,7 +202,7 @@ async function main() {
       const keys = [
         { pubkey: payer.publicKey, isSigner: true, isWritable: true },
         { pubkey: payer.publicKey, isSigner: false, isWritable: false }, // admin = payer
-        { pubkey: zkslMint, isSigner: false, isWritable: false },
+        { pubkey: seafluxMint, isSigner: false, isWritable: false },
         { pubkey: configPda, isSigner: false, isWritable: true },
         { pubkey: (web3 as any).SystemProgram.programId, isSigner: false, isWritable: false },
       ];
@@ -270,7 +270,7 @@ async function main() {
         }
       }
 
-      const [configPda] = await web3.PublicKey.findProgramAddress([Buffer.from("zksl"), Buffer.from("config")], programId);
+      const [configPda] = await web3.PublicKey.findProgramAddress([Buffer.from("seaflux"), Buffer.from("config")], programId);
 
       const disc = sha256_8("global:update_config");
       const encOptPub = (present: boolean, pk?: Uint8Array): Buffer => {

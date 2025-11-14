@@ -2,7 +2,7 @@
 #![deny(warnings, clippy::all, clippy::pedantic, clippy::nursery, clippy::cargo)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::todo, clippy::unimplemented)]
 #![deny(missing_docs, rustdoc::broken_intra_doc_links)]
-//! zksl-proof-generator: canonical artifact hashing and DS signing
+//! seaflux-proof-generator: canonical artifact hashing and DS signing
 
 use blake3::Hasher as Blake3;
 use clap::Parser;
@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use std::{fs, path::PathBuf};
 
 #[derive(Parser, Debug)]
-#[command(name = "proof-generator", version, about = "zkSealevel proof generator & STARK toolkit")]
+#[command(name = "proof-generator", version, about = "Seaflux proof generator & STARK toolkit")]
 struct Args {
     #[cfg(feature = "stark")]
     #[command(subcommand)]
@@ -94,7 +94,7 @@ fn main() -> anyhow::Result<()> {
     let program_id: [u8; 32] = program_id.try_into().map_err(|_| anyhow::anyhow!("invalid program_id"))?;
     let seq: u64 = args.seq;
     let mut ds = Vec::new();
-    ds.extend_from_slice(b"zKSL/anchor/v1");
+    ds.extend_from_slice(b"SEAFLUX/anchor/v1");
     ds.extend_from_slice(&chain_id.to_le_bytes());
     ds.extend_from_slice(&program_id);
     ds.extend_from_slice(&proof_hash);

@@ -1,8 +1,8 @@
-# zkSealevel Keys Directory
+# Seaflux Keys Directory
 
 ⚠️ **WARNING: NEVER COMMIT ACTUAL PRIVATE KEYS TO VERSION CONTROL!** ⚠️
 
-This directory contains cryptographic keypairs for the zkSealevel system. All actual key files are gitignored.
+This directory contains cryptographic keypairs for the Seaflux system. All actual key files are gitignored.
 
 ## Key Files
 

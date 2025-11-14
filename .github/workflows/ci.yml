@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    env:
+      PROGRAM_ID_VALIDATOR_LOCK: BCx5eHewBbe6Ft2xXpDXTghuiy5WxM636xN5G45KCp5E
+      CHAIN_ID: "103"
+      AGGREGATOR_KEYPAIR_PATH: ./keys/aggregator.json
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/zksl
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: zksl
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Install root deps
+        run: npm ci --no-audit --no-fund
+
+      - name: Install package deps
+        run: |
+          npm --prefix orchestrator ci --no-audit --no-fund
+          npm --prefix indexer ci --no-audit --no-fund
+          npm --prefix cli ci --no-audit --no-fund
+
+      - name: Lint
+        run: |
+          npm --prefix orchestrator run lint
+          npm --prefix indexer run lint
+          npm --prefix cli run lint || true
+
+      - name: Build services
+        run: npm run build:services
+
+      - name: Apply DB migrations
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          bash scripts/db_migrate.sh
+
+      - name: Run tests
+        run: npm run test:all
+
+      - name: Setup test keys
+        run: |
+          mkdir -p keys
+          cp keys/aggregator.example.json keys/aggregator.json
+          cp keys/sol_agg.example.json keys/sol_agg.json
+
+      - name: Conformance (Node vs Rust)
+        run: npm run conformance
+
+      - name: Rust tests
+        run: |
+          cargo test --workspace --all-features --no-run
+          cargo test --workspace --all-features
